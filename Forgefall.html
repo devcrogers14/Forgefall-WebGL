@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0}main{width:min(96vw,142vh,1060px);margin:auto}header,footer,#hud,.choices{display:flex;align-items:center;justify-content:space-between;gap:10px}header,footer,.controls,small,.eyebrow{font:12px "Segoe UI",Arial,sans-serif}h1{font:700 21px Georgia;letter-spacing:.14em;margin:4px 0}footer{margin-top:10px}#stage{position:relative;aspect-ratio:8/5;overflow:hidden;box-shadow:0 14px 40px #0007}#game{display:block;width:100%;height:100%}#hud,#hint,#screen{position:absolute}#hud,#hint{pointer-events:none}#hint{left:2%}#screen{inset:0;display:grid;place-items:center;text-align:center}#screen.hidden,[hidden]{display:none!important}button{cursor:pointer;padding:12px}small{display:block;margin-top:5px}.choices{justify-content:center;flex-wrap:wrap}.choices button{flex:1}h2{margin:6px 0}.eyebrow{color:#adc8bc;letter-spacing:.2em}.controls{margin-top:20px}.portrait{display:block;width:90px;height:96px;image-rendering:pixelated;margin:0 auto 8px}#sound{min-width:0;font:12px Arial;padding:6px 12px}p{line-height:1.45}@media(max-width:650px){.portrait{display:none}main{width:100%}footer{font-size:10px}}
 </style><body><div id=recovery role=status hidden>Restoring the dungeon… Your game is paused.</div><main><header><small id=renderer hidden>Canvas</small><h1>FORGEFALL</h1><div id=tools><button id=blast hidden>Blast</button><button id=mapBtn hidden>Map</button><button id=pauseBtn hidden>Pause</button><button id=sound>Options</button></div></header>
-<div id=stage><canvas id=game width=960 height=600></canvas><canvas id=fxPlus width=960 height=600></canvas><div id=hud><div><div id=health></div><div id=ffXpWrap><div id=ffXpBar></div></div><div id=stats></div></div><div id=status></div></div><button id=trade hidden>Trade</button><div id=goal hidden></div><div id=hint></div><div id=floaters></div><div id=screen></div></div>
+<div id=stage><canvas id=game width=960 height=600></canvas><canvas id=fxPlus width=960 height=600></canvas><div id=ffTutBox hidden></div><div id=hud><div><div id=health></div><div id=ffXpWrap><div id=ffXpBar></div></div><div id=stats></div></div><div id=status></div></div><button id=trade hidden>Trade</button><div id=goal hidden></div><div id=hint></div><div id=floaters></div><div id=screen></div></div>
 <div id=pad><div id=move class=stick><i></i><span>MOVE</span></div><button id=roll>Dash</button><div id=aim class=stick><i></i><span>AIM</span></div></div><div id="pocket"></div><footer><span>WASD Move　 Arrows or mouse Attack　 Space Dash　 Q Blast　 P / Esc Pause　 M Map</span><span>The Hollow King　/　09</span></footer></main><dialog id=mixer aria-label="Options and save"><div class=eyebrow>FORGEFALL · OPTIONS</div><h2 id=track>The Bells Below</h2><small>The score changes with the action.</small><label>Music <output id=musicVal></output><input id=music type=range min=0 max=100></label><label>Effects <output id=fxVal></output><input id=fx type=range min=0 max=100></label><label class="opt"><input type=checkbox id=reduce> Reduced screen shake and flash</label>
 <label class="opt"><input type=checkbox id=contrast> High-contrast enemy projectiles</label>
 <details id=portable><summary>Export / Import Save</summary>
@@ -957,6 +957,113 @@ const menuIcons=[
 // ===== Merged Combat Juice, Noise SFX, XP Leveling & 0852 Cheats =====
 const ffFx=$('fxPlus'),ffCtx=ffFx.getContext('2d');
 let ffNoiseBuf=null,ffFloaters=[],ffStars=[],ffSwings=[],ffRings=[],ffBombs=[],ffSpikes=[],ffDust=[],ffBossDying=null,ffSlot=0,ffXp=0,ffLvl=1,ffXpNext=8,ffBossBanner=null,ffFlash=0,ffFlashColor='#ff9248';
+// Pass 5 state: multi-floor progression, descent portal, in-dungeon hero recruits, basics-only tutorial
+let ffStage=1,ffFloor=1,ffPortal=null,ffStageChoice=false,ffTut=null,ffTutStart=null;
+const ffFloorTag=()=>ffStage+'-'+ffFloor;
+const ffStageName=()=>ffStage===2?'The Abyssal Sanctum':'The Cinder Vault';
+const ffEnemyMult=()=>ffStage===2?(1.38+(ffFloor-1)*.14):(1+(ffFloor-1)*.12);
+const ffRecruitMeta={
+ bones:{name:'Rattle',bit:1,color:'#d8e4f0',line:'I dropped my lantern three chambers back. Need a spear?'},
+ mara:{name:'Mara',bit:2,color:'#7ce098',line:'Tracked the Warden down here. Let me lend a bow.'},
+ flint:{name:'Flint',bit:4,color:'#e0b878',line:'The stone remembers the old smiths. Count me in.'}
+};
+function ffNextFloor(){
+ if(ffFloor<3)return [ffStage,ffFloor+1];
+ if(ffStage===1)return [2,1];
+ return null;
+}
+function ffOpenPortal(ns,nf,label){
+ ffPortal={x:480,y:260,nextStage:ns,nextFloor:nf,label};
+ ffRing(480,260,120,ns===2?'#5caeff':'#54e3b8',.5);
+ ffPop(480,208,'PORTAL OPEN!','#8ff7e0',16,.95);
+ ffFoley('level_up');
+ say(label+' • Step into the portal or press E');
+}
+function ffDescendFloor(ns,nf){
+ if(!ns||!nf)return;
+ ffStage=ns;ffFloor=nf;ffPortal=null;ffStageChoice=false;ffBossDying=null;ffBossBanner=null;
+ p.hp=Math.min(p.max,p.hp+2);p.relics=0;p.relic=false;
+ if(ns===2&&nf===1)collect(30);
+ const floorSeed=(seed+ffStage*1009+ffFloor*97)%2147483646||1;
+ rooms=generate(floorSeed);ffPlaceRecruit();pin=null;
+ mode='play';paused=false;keys={};screen.className='hidden';
+ enterRoom(0,0,480,300);
+ ffPop(480,220,'FLOOR '+ffFloorTag()+' · '+ffStageName().toUpperCase(),ns===2?'#86d0ff':'#7cf0c8',16,1.25);
+ ffFoley('boss_roar');
+ if(!lowMotion){ffFlash=.24;ffFlashColor=ns===2?'#5caeff':'#54e3b8'}
+ say('Floor '+ffFloorTag()+' · '+ffStageName()+(ffFloor<3?' • Clear to descend':' • Floor Boss awaits!'));
+}
+function ffStage1Choice(){
+ ffBossDying=null;ffStageChoice=true;mode='prize';release();keys={};
+ panel('Stage 1 Cleared!','The Warden falls and the vault shakes open. Push deeper into <b>Stage 2 (The Abyssal Sanctum)</b> for tougher foes, icy arenas, and the <b>2-3 Finale</b> — or claim your victory now.',
+  '<button data-ffdescend="2,1">Descend to 2-1<small>+2 HP · +30 run coins · Stage 2</small></button><button data-ffclaim>Claim Victory<small>Bank coins &amp; finish run</small></button>');
+ screen.querySelector('.panel').style.borderTopColor='#5caeff';
+ screen.querySelector('.eyebrow').textContent='FLOOR 1-3 · COMPLETE';
+}
+function ffPlaceRecruit(){
+ const locked=Object.keys(ffRecruitMeta).filter(k=>!available(k));
+ if(!locked.length)return;
+ const target=locked[Math.floor(Math.random()*locked.length)];
+ const spots=Object.values(rooms).filter(r=>r.kind!=='entry'&&r.kind!=='boss'&&r.kind!=='relic'&&!folk[r.kind]&&!houses[r.kind]&&!r.trial&&!r.ffRecruit);
+ if(spots.length){spots[0].ffRecruit=target;return spots[0]}
+ return null;
+}
+function ffSpawnRecruit(targetRoom,k){
+ if(!targetRoom||!ffRecruitMeta[k])return false;
+ targetRoom.ffRecruit=k;return true;
+}
+function ffTryRecruitPrompt(){
+ const k=room?.ffRecruit;if(!k||mode!=='play'||paused||!room.clear)return false;
+ if(Math.hypot(p.x-480,p.y-300)>115)return false;
+ const m=ffRecruitMeta[k];if(!m)return false;
+ mode='prize';release();keys={};
+ panel('Wanderer Found · '+m.name,'“'+m.line+'”<br><small style="color:'+m.color+'">Permanently unlocks '+m.name+' for future expeditions (+15 run coins).</small>',
+  '<button data-ffrecruit="'+k+'">Recruit '+m.name+'</button><button data-leave>Later</button>');
+ screen.querySelector('.panel').style.borderTopColor=m.color;
+ screen.querySelector('.eyebrow').textContent='IN-DUNGEON UNLOCK';
+ return true;
+}
+function ffDoRecruit(k){
+ const m=ffRecruitMeta[k];if(!m)return;
+ profile.legacy=(profile.legacy||0)|m.bit;save();
+ if(!unlocked.includes(m.name))unlocked.push(m.name);
+ if(room)room.ffRecruit=null;
+ collect(15);ffFoley('level_up');
+ ffRing(480,300,110,m.color,.4);ffPop(480,250,m.name.toUpperCase()+' UNLOCKED!',m.color,17,1.1);
+ mode='play';screen.className='hidden';release();keys={};
+ say(m.name+' joined the Foundry! (+15 run coins)');
+}
+function ffStartTut(force=false){
+ if(!force&&profile.ffTutDone)return;
+ ffTut={step:0,moved:0,attacked:false,dashed:false};
+ ffTutStart=p?{x:p.x,y:p.y}:null;
+ ffUpdateTutUI();
+}
+function ffFinishTut(skipped=false){
+ ffTut=null;profile.ffTutDone=true;save();
+ const el=$('ffTutBox');if(el)el.hidden=true;
+ if(!skipped)say('All set — explore & press E near stalls, recruits, or portals.');
+}
+function ffUpdateTutUI(){
+ const el=$('ffTutBox');if(!el)return;
+ if(!ffTut||mode!=='play'||paused){el.hidden=true;return}
+ el.hidden=false;
+ const steps=[
+  ['Move','WASD'],
+  ['Attack','Arrows / Click'],
+  ['Dash','Space']
+ ];
+ const cur=steps[ffTut.step]||steps[0];
+ el.innerHTML='<span class="ff-tut-tag">BASICS '+(ffTut.step+1)+'/3</span><b>'+cur[0]+'</b><kbd>'+cur[1]+'</kbd><button type="button" data-skip-tut>Skip</button>';
+}
+function ffTickTut(){
+ if(!ffTut||!p||mode!=='play'||paused)return;
+ if(ffTut.step===0){
+  if(!ffTutStart)ffTutStart={x:p.x,y:p.y};
+  if(Math.hypot(p.x-ffTutStart.x,p.y-ffTutStart.y)>55){ffTut.step=1;ffFoley('interact');ffUpdateTutUI()}
+ }else if(ffTut.step===1&&ffTut.attacked){ffTut.step=2;ffFoley('interact');ffUpdateTutUI()}
+ else if(ffTut.step===2&&ffTut.dashed){ffFoley('level_up');ffFinishTut(false)}
+}
 for(let i=0;i<26;i++)ffDust.push({x:70+Math.random()*820,y:70+Math.random()*460,vy:-8-Math.random()*14,s:1.2+Math.random()*2,ph:Math.random()*6.28});
 let ffCheats=false,ffCheatBuf='',ffGod=false,ffOneShot=false,ffUnlockAll=false;
 const ffOrigAvailable=available;
@@ -1051,7 +1158,7 @@ function ffCheatHtml(){
   '<button class="ff-cheat-btn" data-ffcheat="blast">Max Blast</button>'+
   '<button class="ff-cheat-btn" data-ffcheat="clear">Clear Room</button>'+
   '<button class="ff-cheat-btn nav" data-ffcheat="boss">Warp Boss</button>'+
-  '<button class="ff-cheat-btn nav" data-ffcheat="night">'+(night?'Normal':'Night Shift')+'</button>'+
+  '<button class="ff-cheat-btn nav" data-ffcheat="night">'+(night?'Normal':'Night Shift')+'</button><button class="ff-cheat-btn nav" data-ffcheat="nextfloor">Next Floor</button>'+
   '</div><div class="ff-hero-row">'+heroBtns+'</div></div>';
 }
 function ffRenderPause(){
@@ -1094,6 +1201,10 @@ function ffDeflectBomb(bm,ox,oy,reach){
  return true;
 }
 function ffTickFx(dt){
+ ffTickTut();
+ if(ffPortal&&mode==='play'&&!paused&&p&&Math.hypot(p.x-ffPortal.x,p.y-ffPortal.y)<36){
+  const {nextStage,nextFloor}=ffPortal;ffDescendFloor(nextStage,nextFloor);return;
+ }
  if(ffBossBanner){ffBossBanner.t-=dt;if(ffBossBanner.t<=0)ffBossBanner=null}
  if(ffFlash>0)ffFlash=Math.max(0,ffFlash-dt);
  if(room&&room.ffPillars){
@@ -1124,7 +1235,7 @@ function ffTickFx(dt){
    ffStar(ox,oy,'#fff0a8',lowMotion?18:26);
    ffFoley('bomb_boom');if(!lowMotion){shake=Math.max(shake,12);ffFlash=.16;ffFlashColor='#ffd07a'}
   }
-  if(ffBossDying.t<=0){ffBossDying=null;return endGame(true)}
+  if(ffBossDying.t<=0){ffBossDying=null;if(!dailyKey&&ffStage===1&&ffFloor===3&&!hunting)return ffStage1Choice();return endGame(true)}
  }
  // Skeleton lobbed bombs with visible windup telegraph & max 2 active cap!
  if(mode==='play'&&!paused&&!room.clear){
@@ -1220,9 +1331,50 @@ function ffDrawFx(){
   ctx.fillStyle=bm.deflected?'#b8fff4':((lowMotion||Math.floor(clock*20)%2)?'#ffdf66':'#ff5a26');
   ctx.beginPath();ctx.arc(gx+5,by-8,3.5,0,6.28);ctx.fill();ctx.restore();
  }
+ // Stage 2 icy abyssal lighting shift so Floor 2-1 -> 2-3 looks unmistakably deeper!
+ if(ffStage===2){
+  ctx.save();
+  ctx.fillStyle='rgba(18,46,84,.24)';ctx.fillRect(0,0,960,600);
+  const s2v=ctx.createRadialGradient(480,300,190,480,300,560);
+  s2v.addColorStop(0,'rgba(80,170,255,0)');s2v.addColorStop(1,'rgba(8,22,46,.34)');
+  ctx.fillStyle=s2v;ctx.fillRect(0,0,960,600);
+  ctx.restore();
+ }
+ // Glowing Floor Descent Portal (1-1 -> 1-2 -> 1-3 -> 2-1 -> 2-2 -> 2-3)
+ if(ffPortal){
+  const pulse=lowMotion?1:(.9+Math.sin(clock*5)*.1),col=ffPortal.nextStage===2?'#5caeff':'#54e3b8';
+  ctx.save();
+  const pg=ctx.createRadialGradient(ffPortal.x,ffPortal.y,6,ffPortal.x,ffPortal.y,58*pulse);
+  pg.addColorStop(0,col);pg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=pg;ctx.beginPath();ctx.arc(ffPortal.x,ffPortal.y,58*pulse,0,6.28);ctx.fill();
+  ctx.strokeStyle='#eef9ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(ffPortal.x,ffPortal.y,26*pulse,0,6.28);ctx.stroke();
+  ctx.fillStyle='#102030';ctx.beginPath();ctx.arc(ffPortal.x,ffPortal.y,20*pulse,0,6.28);ctx.fill();
+  ctx.fillStyle=col;ctx.font='800 11px "Segoe UI",system-ui,sans-serif';ctx.textAlign='center';
+  ctx.fillText(ffPortal.label.toUpperCase(),ffPortal.x,ffPortal.y+42);
+  ctx.restore();
+ }
+ // In-dungeon Hero Recruit Wanderer NPC (press E after clearing room!)
+ if(room&&room.ffRecruit&&room.clear&&ffRecruitMeta[room.ffRecruit]){
+  const rm=ffRecruitMeta[room.ffRecruit];
+  const bob=lowMotion?0:Math.sin(clock*4)*2;
+  ctx.save();
+  const rg=ctx.createRadialGradient(480,300,4,480,300,52);
+  rg.addColorStop(0,rm.color+'66');rg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(480,300,52,0,6.28);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(480,316,14,6,0,0,6.28);ctx.fill();
+  ctx.fillStyle='#101418';ctx.fillRect(469,282+bob,22,30);
+  ctx.fillStyle=rm.color;ctx.fillRect(471,284+bob,18,16);
+  ctx.fillStyle='#f2ead9';ctx.fillRect(473,274+bob,14,12);
+  ctx.fillStyle='#101418';ctx.fillRect(476,278+bob,2,3);ctx.fillRect(482,278+bob,2,3);
+  ctx.fillStyle=rm.color;ctx.font='800 10px "Segoe UI",system-ui,sans-serif';ctx.textAlign='center';
+  ctx.fillText('RECRUIT '+rm.name.toUpperCase(),480,330);
+  ctx.restore();
+ }
  // Crisp 8-bit floating [E] prompt whenever player can interact!
  if(mode==='play'&&p&&!paused){
-  const eSpot=(folk[room.kind]&&Math.hypot(p.x-480,p.y-300)<125)?[480,145]:
+  const eSpot=(ffPortal&&Math.hypot(p.x-ffPortal.x,p.y-ffPortal.y)<95)?[ffPortal.x,ffPortal.y-46]:
+   (room?.ffRecruit&&room.clear&&Math.hypot(p.x-480,p.y-300)<115)?[480,252]:
+   (folk[room.kind]&&Math.hypot(p.x-480,p.y-300)<125)?[480,145]:
    (wishReady()&&Math.hypot(p.x-480,p.y-300)<110)?[480,225]:
    (trialReady()&&Math.hypot(p.x-480,p.y-300)<110)?[480,225]:null;
   if(eSpot){
@@ -1403,7 +1555,7 @@ function ffDrawFx(){
 }
 
 function menu(){
- ffBossBanner=null;ffFlash=0;
+ ffBossBanner=null;ffFlash=0;ffPortal=null;ffTut=null;const tb=$('ffTutBox');if(tb)tb.hidden=true;
  resetMenu();
  screen.innerHTML='<section class="landing"><div class="edition">THE HOLLOW KING</div><h2>FORGEFALL</h2><div class="actions"><button data-roster class="go">New expedition</button><button data-board>Run board</button><button data-workshop class="smithy">Workshop · '+profile.coins+'</button><button data-talents>Skills · '+points()+'</button><button data-cabinet>Keepsakes · '+countMarks()+'/6</button><button data-guide>How to play</button></div><div class="record">'+Object.keys(classes).filter(available).length+' / 6 heroes　 ·　 '+profile.wins+' victories'+(!memoryOK?'　 ·　 Session only':'')+'</div></section>';
  screen.querySelectorAll('.actions button').forEach((el,i)=>el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+menuIcons[i]+'" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'))
@@ -1418,7 +1570,7 @@ function roster(choice=null){
 function journal(guide){
  resetMenu();panel(guide?'Field guide':'Crew log',guide?
  'Visit Keepsakes to hunt a missing room or equip a find. Open Map and tap Keepsakes to track one of this map’s four rooms. All six unlock Crown Hunt.<br><br>Look for HOUND and FERRY on the map. Take the coins for free, then press E or tap Trial to risk a fight for a charm. Open Run board for a daily race or a friend’s map.<br><br>Shoot or dash into glowing cracks in cleared rooms for hidden vaults. Weapon drops let you add a secondary attack or sell it. Spend relic and victory points in Skills.<br><br>Follow the arrows and collect the Sun and Tide relics from both amber chambers. Enter the red gate to fight the Warden. Shoot barrels for coins. Kills and reflected shots charge Forgebreak. Press Q or tap Blast when full. Buy permanent upgrades in the Workshop or use Map to track traders.<br><br>Strike bells to break volleys. Dash through shots to reflect them. Open Map to see your route.<br><br>Touch: left stick moves. Hold the right stick to auto-aim or drag to aim. Tap Dash to dodge.<br><br>Keyboard: WASD, arrows or mouse, Space. M opens the map. P or Esc pauses. Enter starts or retries.':
- profile.trials+' trials won<br>'+profile.runs+' expeditions · '+profile.wins+' victories<br>'+profile.kills+' guards defeated · '+profile.bells+' combat bells<br><br>'+Object.entries(goals).map(([k,g])=>classes[k][0]+' — '+(available(k)?'Recruited':profile[g[0]]+' / '+g[1]+' '+g[2])).join('<br>')+'<br><br>'+(memoryOK?'Progress is saved in this browser.':'Storage unavailable. Progress lasts this session.'),'<button data-menu>Back</button><button data-roster>Heroes</button>');
+ profile.trials+' trials won<br>'+profile.runs+' expeditions · '+profile.wins+' victories<br>'+profile.kills+' guards defeated · '+profile.bells+' combat bells<br><br>'+Object.entries(goals).map(([k,g])=>classes[k][0]+' — '+(available(k)?'Recruited':profile[g[0]]+' / '+g[1]+' '+g[2])).join('<br>')+'<br><br>'+(memoryOK?'Progress is saved in this browser.':'Storage unavailable. Progress lasts this session.'),'<button data-menu>Back</button><button data-roster>Heroes</button>'+(guide?'<button data-tut-go>Replay Basics</button>':''));
  screen.querySelector('.controls').remove()
 }
 function atlas(inline=false,specialTab=false){
@@ -1603,18 +1755,18 @@ function sigils(e,rage){
 }
 
 function start(name,hard=false,code=1+Math.floor(Math.random()*2147483646),day=0,hunt=false,target=null){if(!available(name))return;
- hunting=!!hunt&&profile.marks===63&&!day;drakeCD=0;ffXp=0;ffLvl=1;ffXpNext=8;runCoins=0;ffFloaters=[];ffStars=[];ffSwings=[];ffRings=[];ffBombs=[];ffSpikes=[];ffBossDying=null;ffSlot=0;
+ hunting=!!hunt&&profile.marks===63&&!day;drakeCD=0;ffXp=0;ffLvl=1;ffXpNext=8;runCoins=0;ffFloaters=[];ffStars=[];ffSwings=[];ffRings=[];ffBombs=[];ffSpikes=[];ffBossDying=null;ffSlot=0;ffStage=1;ffFloor=1;ffPortal=null;ffStageChoice=false;
  dailyKey=day;pendingCode=null;mapState='';release();home=false;seed=code;unlocked=[];gain('runs');
  night=hard;
  loot=[];pin=null;hitstop=stopLock=0;tally={coins:0,bells:0,returns:0,kills:0};shots=0;mouse=false;
  const [label,hp,speed,rate,damage]=classes[name];p={name,label,hp,max:hp,speed,rate,damage,cd:0,dash:0,dashcd:0,fx:1,fy:0,color:[],relic:false,mods:[],hits:0};
  p.keepsake=activeKey();p.completed=[];p.found=[];p.dashes=0;p.charms=[];p.dartTime=0;p.arcReady=0;p.heat=0;p.relics=0;p.shield=0;p.free=profile.latch;p.petCD=0;p.hp+=profile.heart;p.max=p.hp;p.speed*=1+profile.sole*.05;p.damage*=1+profile.blade*.08;
- rooms=generate(seed);if(target)pin=Object.values(rooms).find(r=>r.kind===target)||null;
+ rooms=generate(seed);ffPlaceRecruit();if(target)pin=Object.values(rooms).find(r=>r.kind===target)||null;
  firstDrop=true;bonusPending=false;offer=null;p.weapon=null;
  p.damage*=1+(profile.ironPath>=1?.07:0);if(profile.ironPath>=2)p.rate/=1.08;
  if(profile.ironPath>=3)p.shield+=1;
  if(profile.dashPath)p.speed*=1.08;
- mode='play';keys={};paused=dash=false;shake=attackFlash=clock=0;screen.className='hidden';enterRoom(0,0,480,300)
+ mode='play';keys={};paused=dash=false;shake=attackFlash=clock=0;screen.className='hidden';enterRoom(0,0,480,300);if(!day)ffStartTut(false)
 }
 function enterRoom(x,y,px,py){
  settle();rx=x;ry=y;room=at(x,y);room.visited=true;plan();
@@ -1623,17 +1775,17 @@ function enterRoom(x,y,px,py){
  embers=[];p.x=px;p.y=py;p.inv=.64;spawns=[];
  reserves=room.clear||room.kind==='boss'?0:((night||room.kind==='pit')?1:0);arrival=0;
  bells=room.chimes.map(([x,y])=>({x,y,cool:0,period:3.6}));
- waves=[];labels=[];sparks=[];marks=[];clearedAt=-1;ffFloaters=[];ffStars=[];ffSwings=[];ffRings=[];ffBombs=[];ffBossDying=null;ffBossBanner=null;ffFlash=0;
+ waves=[];labels=[];sparks=[];marks=[];clearedAt=-1;ffFloaters=[];ffStars=[];ffSwings=[];ffRings=[];ffBombs=[];ffBossDying=null;ffBossBanner=null;ffFlash=0;ffPortal=null;
  if((room.kind==='boss'||room.kind==='relic')&&!room.ffPillars){
   room.ffPillars=[[168,232],[792,232],[168,372],[792,372]].map(([x,y])=>({x,y,hp:6,max:6,broken:false,hitT:0}));
  }
  if(room&&room.ffRubble&&room.ffRubble.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);room.ffRubble??=[];ffSpikes=[];
  p.dash=0;bullets=[];particles=[];enemies=[];
  if(!room.clear&&room.kind==='relic'){
- let hp=night?48:34;
+ let hp=Math.round((night?48:34)*ffEnemyMult());
  enemies.push({boss:true,guardian:room.sigil,hp,maxHp:hp,x:480,y:235,phase:0,fire:1.2,pattern:0,stun:0,flash:0})
  }else if(!room.clear)for(let i=0;i<room.n;i++){
- const boss=room.kind==='boss',bomber=!boss&&room.n>=3&&i===2,caster=!boss&&!bomber&&i%3===0,ram=!boss&&!bomber&&i===1&&room.ram,hp=boss?(night?112:88):ram?11:bomber?7:caster?6:7;
+ const boss=room.kind==='boss',bomber=!boss&&room.n>=3&&i===2,caster=!boss&&!bomber&&i%3===0,ram=!boss&&!bomber&&i===1&&room.ram,hp=Math.round((boss?(night?112:88):ram?11:bomber?7:caster?6:7)*ffEnemyMult());
  enemies.push({boss,caster,bomber,hp,maxHp:hp,ram,stun:0,rest:1.25,wind:0,rush:0,bombCD:1.9+i*.4,x:boss?480:room.foes[i][0],y:boss?200:room.foes[i][1],phase:i,fire:1+i*.3,pattern:0,flash:0})
  }
  enemies.forEach((e,i)=>prime(e,enemies.slice(0,i)));
@@ -1650,14 +1802,14 @@ function enterRoom(x,y,px,py){
  if(houses[room.kind]&&!room.claimed)say(houses[room.kind][4]);
  else if(room.kind==='vault')say('Hidden vault • Open the chest for a legendary weapon.');
  else if(room.kind==='relic'&&!room.clear){say(room.sigil===1?'The Sun Regent • Dodge the molten line.':'The Tidecaller • Watch the tide lines.');ffTriggerBossBanner(room.sigil===1?'THE SUN REGENT':'THE TIDECALLER','RELIC GUARDIAN',room.sigil===1?'#f5a442':'#4fc3f7');ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,8);ffFlash=.24;ffFlashColor=room.sigil===1?'#ffaa44':'#4fc3f7'}}
- else if(room.kind==='boss'&&!room.clear){ffTriggerBossBanner('THE WARDEN','MASTER OF THE FOUNDRY','#ff6b4a');ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,10);ffFlash=.28;ffFlashColor='#ff6b4a'}}
+ else if(room.kind==='boss'&&!room.clear){const s2=ffStage===2;ffTriggerBossBanner(s2?'FROST WARDEN':'THE WARDEN',ffFloor<3?'FLOOR '+ffFloorTag()+' GUARDIAN':(s2?'STAGE 2 FINALE':'STAGE 1 FINALE'),s2?'#5caeff':'#ff6b4a');ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,10);ffFlash=.28;ffFlashColor='#ff6b4a'}}
  else if(folk[room.kind])say(folk[room.kind][0]+' • Visit the stall at the center. Press E or tap Trade.');
  else if(trialReady())say('Free chest • Tap Trial or press E to challenge '+trialBook[room.trial].name+'.');
  else say(({entry:'Shoot the barrels for coins. Follow the arrow to the first relic.',boss:'The Warden • Step outside the burning circles.',forge:'Clear the forge to recover 2 HP',crypt:'Sidestep the red charge line.',relic:'Ring a bell to stop a charging guard.'})[room.kind]||'Hit a bell to clear shots and stun nearby guards.');tone(145,300,.35)
 }
 function codeTag(){return '<span class="runTag">'+(hunting?'CROWN HUNT · ':dailyKey?'DAILY · ':night?'NIGHT · ':'')+'MAP '+seed+' · '+clockText(Math.round(clock*1000))+'</span><br>'}
-function endGame(win){settle();const banked=runCoins;if(runCoins>0){profile.coins+=runCoins;runCoins=0;save()}if(win&&hunting){profile.crowns|=1<<Object.keys(classes).indexOf(p.name);save()}const record=win?recordClear():'';release();if(win){gain('wins');award()}mode='end';keys={};tone(win?260:170,win?780:36,1,.12);const clearedCnt=Object.values(rooms).filter(r=>r.clear&&(!houses[r.kind]||r.claimed)).length,totalRooms=Object.keys(rooms).length;
- const badges=['<span class="ff-end-badge">'+p.label+' · Lv '+ffLvl+'</span>'];
+function endGame(win){ffPortal=null;ffStageChoice=false;ffTut=null;const tb=$('ffTutBox');if(tb)tb.hidden=true;settle();const banked=runCoins;if(runCoins>0){profile.coins+=runCoins;runCoins=0;save()}if(win&&hunting){profile.crowns|=1<<Object.keys(classes).indexOf(p.name);save()}const record=win?recordClear():'';release();if(win){gain('wins');award()}mode='end';keys={};tone(win?260:170,win?780:36,1,.12);const clearedCnt=Object.values(rooms).filter(r=>r.clear&&(!houses[r.kind]||r.claimed)).length,totalRooms=Object.keys(rooms).length;
+ const badges=['<span class="ff-end-badge '+(ffStage===2?'stage2':'floor')+'">Floor '+ffFloorTag()+' · '+(ffStage===2?'Stage 2':'Stage 1')+'</span>','<span class="ff-end-badge">'+p.label+' · Lv '+ffLvl+'</span>'];
  if(p.weapon)badges.push('<span class="ff-end-badge t'+p.weapon.rank+'">'+weaponText(p.weapon)+'</span>');
  badges.push('<span class="ff-end-badge">'+points()+' skill pts</span>');
  if(unlocked.length)badges.push('<span class="ff-end-badge unlock">Recruited: '+unlocked.join(', ')+'</span>');
@@ -1689,7 +1841,7 @@ function ffLoadoutHtml(){
   '<div class="ff-sec-label">Personal Upgrades</div>'+
   (uPills.length?'<div class="ff-loadout">'+uPills.join('')+'</div>':'<small style="color:#8d97a6">No personal upgrades yet</small>');
 }
-function pause(){if(mode!=='play')return;release();paused=!paused;mouse=false;keys={};dash=false;ffCheatBuf='';if(paused){panel('Paused','<div class="ff-pause-top"><span>'+p.label+' · '+p.hp+'/'+p.max+' HP · '+runCoins+' Run Coins</span><span class="ff-lvl-badge">Lv '+ffLvl+'</span></div>'+ffLoadoutHtml(),'<button data-resume>Resume</button><button data-menu>Main menu</button>');screen.querySelector('.controls').innerHTML='WASD move / Arrows or mouse attack / Space dash / Tab swap<div class="ff-map-foot">MAP '+seed+' · '+clockText(Math.round(clock*1000))+'</div>';const pnl=screen.querySelector('.panel');if(pnl&&ffCheats)pnl.insertAdjacentHTML('beforeend',ffCheatHtml());}else screen.className='hidden'}
+function pause(){if(mode!=='play')return;release();paused=!paused;mouse=false;keys={};dash=false;ffCheatBuf='';if(paused){panel('Paused','<div class="ff-pause-top"><span>FLOOR '+ffFloorTag()+' · '+p.label+' · '+p.hp+'/'+p.max+' HP · '+runCoins+' Run Coins</span><span class="ff-lvl-badge">Lv '+ffLvl+'</span></div>'+ffLoadoutHtml(),'<button data-resume>Resume</button><button data-menu>Main menu</button>');screen.querySelector('.controls').innerHTML='WASD move / Arrows or mouse attack / Space dash / Tab swap<div class="ff-map-foot">MAP '+seed+' · '+clockText(Math.round(clock*1000))+'</div>';const pnl=screen.querySelector('.panel');if(pnl&&ffCheats)pnl.insertAdjacentHTML('beforeend',ffCheatHtml());}else screen.className='hidden'}
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b||$('mixer').open||stageLost||b.disabled||!b.closest('main'))return;
  b.blur();
@@ -1738,6 +1890,7 @@ document.onclick=e=>{
   else if(act==='clear'){enemies.forEach(e=>{if(e.hp>0){e.hp=0;tally.kills++;ffGainXp(e.boss?6:1)}});enemies=[];room.clear=true;bullets=[];tone(330,660,.2,.06)}
   else if(act==='boss'){p.relics=2;const br=Object.values(rooms).find(r=>r.kind==='boss');if(br){pause();enterRoom(br.x,br.y,480,440);return}}
   else if(act==='night'){night=!night;pause();enterRoom(rx,ry,p.x,p.y);return}
+  else if(act==='nextfloor'){const nf=ffNextFloor();if(nf){pause();ffDescendFloor(nf[0],nf[1])}else say('Already on final floor 2-3!');return}
   paused=true;const wasP=paused;paused=false;pause();return;
  }
  if(b.dataset.ffhero&&paused&&classes[b.dataset.ffhero]){
@@ -1746,6 +1899,11 @@ document.onclick=e=>{
   if(p.hp>p.max)p.hp=p.max;
   tone(480,720,.16,.06);paused=false;pause();return;
  }
+ if(b.hasAttribute('data-skip-tut'))return ffFinishTut(true);
+ if(b.hasAttribute('data-ffclaim')){ffStageChoice=false;return endGame(true)}
+ if(b.dataset.ffdescend){const [ns,nf]=b.dataset.ffdescend.split(',').map(Number);return ffDescendFloor(ns,nf)}
+ if(b.dataset.ffrecruit)return ffDoRecruit(b.dataset.ffrecruit);
+ if(b.hasAttribute('data-tut-go')){start(available('knight')?'knight':Object.keys(classes)[0],false);ffStartTut(true);return}
  if(b.hasAttribute('data-roster'))return roster();
  if(b.hasAttribute('data-new'))return start(p.name,night,undefined,0,hunting);
  if(b.hasAttribute('data-guide')||b.hasAttribute('data-log'))return journal(b.hasAttribute('data-guide'));
@@ -1776,7 +1934,7 @@ window.onkeydown=e=>{
  if(mode==='pick'&&!e.repeat&&draft[+k-1])return equip(draft[+k-1]);
  if(mode!=='play')return;
  if(k==='q'&&!e.repeat)return unleash();
- if(k==='e'&&!paused&&!e.repeat){if(wishReady()){ffFoley('interact');wish()}else if(trialReady()){ffFoley('interact');trialPrompt()}else if(folk[room.kind]){ffFoley('interact');trade()}return}
+ if(k==='e'&&!paused&&!e.repeat){if(ffPortal&&Math.hypot(p.x-ffPortal.x,p.y-ffPortal.y)<95){ffFoley('interact');ffDescendFloor(ffPortal.nextStage,ffPortal.nextFloor)}else if(ffTryRecruitPrompt()){ffFoley('interact')}else if(wishReady()){ffFoley('interact');wish()}else if(trialReady()){ffFoley('interact');trialPrompt()}else if(folk[room.kind]){ffFoley('interact');trade()}return}
  if(k==='tab'&&!e.repeat&&p&&p.weapon){e.preventDefault();ffSlot=ffSlot?0:1;ffPop(p.x,p.y-24,ffSlot?weaponText(p.weapon).toUpperCase():p.label.toUpperCase(),'#8ec4f0',13,.6);tone(480,720,.08,.05);return}
  if(k==='m'&&!e.repeat)return atlas();
  if(k==='p'&&!e.repeat)return pause();
@@ -1882,7 +2040,7 @@ function step(dt){
  for(let k of ['cd','dashcd','inv'])p[k]=Math.max(0,p[k]-dt);
  let mx=pad.x||axis('d','a'),my=pad.y||axis('s','w'),m=Math.hypot(mx,my)||1;mx/=m;my/=m;
  if(mx||my){p.fx=mx;p.fy=my}
- if(dash&&!p.dashcd&&p.dash<=0){p.dx=p.fx;p.dy=p.fy;p.dash=.17;p.parried=false;p.swept=new Set();p.dashcd=dashDelay();if(p.keepsake==='mint'&&++p.dashes%3===0){p.dashcd=0;label(p,'FREE DASH')}
+ if(dash&&!p.dashcd&&p.dash<=0){p.dx=p.fx;p.dy=p.fy;p.dash=.17;p.parried=false;if(ffTut)ffTut.dashed=true;p.swept=new Set();p.dashcd=dashDelay();if(p.keepsake==='mint'&&++p.dashes%3===0){p.dashcd=0;label(p,'FREE DASH')}
  if(has('sparks'))for(let i=0;i<8;i++)fire(p,i*Math.PI/4,380,false,1.5,.5,4);p.inv=Math.max(profile.dashPath>=2?.36:.24,p.inv);if(profile.dashPath===3)pulse(p,126,3.5);tone(540,70,.19);burst(p,14,p.color)}
  dash=false;
  if(p.dash>0){const slide=Math.min(dt,p.dash);p.x+=p.dx*720*slide;p.y+=p.dy*720*slide;p.dash=Math.max(0,p.dash-dt);
@@ -1905,7 +2063,7 @@ function step(dt){
  if(!p.cd){
  const a=Math.atan2(ay,ax),base=p.damage*(1+.2*p.relics)*(has("temper")&&p.hp<=2?1.5:1),
  d=base*(has('luck')&&(shots+1)%5===0?2:1),mage=p.name==='mage',smith=p.name==='smith';
- p.cd=p.rate;attackFlash=.12;
+ p.cd=p.rate;attackFlash=.12;if(ffTut)ffTut.attacked=true;
  if(++shots%3===0&&(has('hail')||p.name==='mara'))for(let j of (has('hail')&&p.name==='mara'?[-.28,-.14,.14,.28]:[-.19,.19]))fire(p,a+j,490,false,base*.82,.85,4);
  const usingDrop=ffSlot===1&&p.weapon;
  if(usingDrop){
@@ -2038,7 +2196,16 @@ function step(dt){
  room.clear=true;clearedAt=clock;marks=[];bullets=[];tone(340,690,.55);
  if(room.active)return winTrial();
  lightning=[];
- if(room.kind==='boss'){if(hunting&&!room.king)return awaken();if(!ffBossDying){ffBossDying={x:p.x,y:p.y,bx:480,by:260,t:1.25,step:0};ffPop(480,220,'BOSS FELLED!','#ffd859',22,1.2);ffNoise(.55,420,'lowpass',.2);tone(150,36,.7,.18);shake=14}return}
+ if(room.kind==='boss'){
+   if(hunting&&!room.king&&ffFloor===3)return awaken();
+   if(!dailyKey&&ffFloor<3){
+    ffOpenPortal(ffStage,ffFloor+1,'Descend to '+ffStage+'-'+(ffFloor+1));
+    if(room.ffRubble?.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);
+    return;
+   }
+   if(!ffBossDying){ffBossDying={x:p.x,y:p.y,bx:480,by:260,t:1.25,step:0};ffPop(480,220,ffStage===2?'SANCTUM CLEARED!':'BOSS FELLED!','#ffd859',22,1.2);ffFoley('boss_roar');if(!lowMotion)shake=14}
+   return;
+  }
  if(houses[room.kind])claimRoom();
  if(room.kind==='forge')p.hp=Math.min(p.hp+2,p.max)
  gearDue=clock+.56;return
@@ -2075,6 +2242,7 @@ const portraitView=matchMedia('(max-width:640px) and (orientation:portrait)');
 let mapState='',lastRoll='',lastState;
 function hud(){
  const active=mode==='play'&&!paused&&!stageLost;
+ ffUpdateTutUI();
  if(active!==lastState){
   lastState=active;
   for(const id of ['blast','goal','mapBtn','pauseBtn','floaters','hud','hint'])hide(id,!active);
@@ -2102,7 +2270,7 @@ function hud(){
   const pos=Math.round(clamp(q.x,92,868))+' '+Math.round(clamp(q.y,80,495))+' '+Math.min(1,q.life*4).toFixed(2);
   if(n.prev!==pos){const [x,y,a]=pos.split(' ');n.style.left=x/9.6+'%';n.style.top=y/6+'%';n.style.opacity=a;n.prev=pos}
  })
- const values={health:'♥'.repeat(p.hp)+'♡'.repeat(p.max-p.hp),stats:'Lv '+ffLvl+'  ·  ● '+runCoins+' run  ·  '+p.relics+'/2 relics'+(p.weapon?'  ·  ['+(ffSlot?tiers[p.weapon.rank]+' '+weapons[p.weapon.id][0]:'Primary')+']':'')+(p.shield?'  ·  '+p.shield+' shield':''),status:(dailyKey?clockText(Math.floor(clock)*1000).slice(0,-3)+' · ':'')+(room.kind==='relic'&&!room.clear?(room.sigil===1?'SUN REGENT':'TIDECALLER'):roomTitle(room).toUpperCase())+' · '+(room.clear?(houses[room.kind]&&!room.claimed?'Open':'Clear'):arrival?'Incoming':enemies.length+' left'),hint:ttl>0?notice:houses[room.kind]&&!room.claimed?houses[room.kind][4]:room.active?trialBook[room.trial].hint:trialReady()?'Optional trial • '+trialBook[room.trial].gift:room.crack&&room.clear&&!next(room.crack)?'Shoot the glowing crack in the wall.':folk[room.kind]?folk[room.kind][0]+' • Trade here':room.kind==='relic'&&!room.taken?'Clear the room and walk to the glowing altar.':!room.clear?(combo>1&&comboTime>0?combo+'× chain • Bonus coins':room.zone===0?'Lure guards into the vent circles.':'Dash through shots to send them back.'):'Follow the arrow. Open Map to track a trader.'};
+ const values={health:'♥'.repeat(p.hp)+'♡'.repeat(p.max-p.hp),stats:'Lv '+ffLvl+'  ·  ● '+runCoins+' run  ·  '+p.relics+'/2 relics'+(p.weapon?'  ·  ['+(ffSlot?tiers[p.weapon.rank]+' '+weapons[p.weapon.id][0]:'Primary')+']':'')+(p.shield?'  ·  '+p.shield+' shield':''),status:ffFloorTag()+' · '+(dailyKey?clockText(Math.floor(clock)*1000).slice(0,-3)+' · ':'')+(room.kind==='relic'&&!room.clear?(room.sigil===1?'SUN REGENT':'TIDECALLER'):roomTitle(room).toUpperCase())+' · '+(room.clear?(houses[room.kind]&&!room.claimed?'Open':'Clear'):arrival?'Incoming':enemies.length+' left'),hint:ttl>0?notice:houses[room.kind]&&!room.claimed?houses[room.kind][4]:room.active?trialBook[room.trial].hint:trialReady()?'Optional trial • '+trialBook[room.trial].gift:room.crack&&room.clear&&!next(room.crack)?'Shoot the glowing crack in the wall.':folk[room.kind]?folk[room.kind][0]+' • Trade here':room.kind==='relic'&&!room.taken?'Clear the room and walk to the glowing altar.':!room.clear?(combo>1&&comboTime>0?combo+'× chain • Bonus coins':room.zone===0?'Lure guards into the vent circles.':'Dash through shots to send them back.'):'Follow the arrow. Open Map to track a trader.'};
  for(let k in values)if($(k).textContent!==values[k])$(k).textContent=values[k];const xb=$('ffXpBar');if(xb)xb.style.width=Math.min(100,Math.round((ffXp/Math.max(1,ffXpNext))*100))+'%'
 }
 let portraits;
@@ -2624,6 +2792,20 @@ mergedStyle.textContent=`
   header{padding:4px 0 !important}
   footer{padding:3px 0 !important;font-size:11px !important}
   .actions .go{letter-spacing:.08em !important}
+  #ffTutBox{
+    position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:4;
+    display:flex;align-items:center;gap:8px;
+    background:rgba(15,19,26,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid #5caeff;border-radius:4px;padding:5px 10px;
+    font:700 11.5px "Segoe UI",system-ui,sans-serif;color:#f2f0ea;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:auto;
+  }
+  #ffTutBox[hidden]{display:none !important}
+  #ffTutBox .ff-tut-tag{font-size:9px;letter-spacing:.14em;color:#86d0ff}
+  #ffTutBox kbd{background:#232c38;border:1px solid #5b697c;border-bottom:2px solid #0e1217;border-radius:3px;padding:2px 6px;font:700 10.5px monospace;color:#fff}
+  #ffTutBox button{min-width:0 !important;padding:2px 7px !important;font-size:10px !important;border-bottom-width:2px !important;background:#2a313b !important}
+  .ff-end-badge.floor{border-color:#5caeff;background:#1a2b3f;color:#c9e4ff}
+  .ff-end-badge.stage2{border-color:#8b7bff;background:#262040;color:#e0d6ff}
   .ff-cheat-box{
     margin-top:10px;
     padding-top:9px;
