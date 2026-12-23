@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0}main{width:min(96vw,142vh,1060px);margin:auto}header,footer,#hud,.choices{display:flex;align-items:center;justify-content:space-between;gap:10px}header,footer,.controls,small,.eyebrow{font:12px "Segoe UI",Arial,sans-serif}h1{font:700 21px Georgia;letter-spacing:.14em;margin:4px 0}footer{margin-top:10px}#stage{position:relative;aspect-ratio:8/5;overflow:hidden;box-shadow:0 14px 40px #0007}#game{display:block;width:100%;height:100%}#hud,#hint,#screen{position:absolute}#hud,#hint{pointer-events:none}#hint{left:2%}#screen{inset:0;display:grid;place-items:center;text-align:center}#screen.hidden,[hidden]{display:none!important}button{cursor:pointer;padding:12px}small{display:block;margin-top:5px}.choices{justify-content:center;flex-wrap:wrap}.choices button{flex:1}h2{margin:6px 0}.eyebrow{color:#adc8bc;letter-spacing:.2em}.controls{margin-top:20px}.portrait{display:block;width:90px;height:96px;image-rendering:pixelated;margin:0 auto 8px}#sound{min-width:0;font:12px Arial;padding:6px 12px}p{line-height:1.45}@media(max-width:650px){.portrait{display:none}main{width:100%}footer{font-size:10px}}
 </style><body><div id=recovery role=status hidden>Restoring the dungeon… Your game is paused.</div><main><header><small id=renderer hidden>Canvas</small><h1>FORGEFALL</h1><div id=tools><button id=blast hidden>Blast</button><button id=mapBtn hidden>Map</button><button id=pauseBtn hidden>Pause</button><button id=sound>Options</button></div></header>
-<div id=stage><canvas id=game width=960 height=600></canvas><canvas id=fxPlus width=960 height=600></canvas><div id=hud><div><div id=health></div><div id=stats></div></div><div id=status></div></div><button id=trade hidden>Trade</button><div id=goal hidden></div><div id=hint></div><div id=floaters></div><div id=screen></div></div>
+<div id=stage><canvas id=game width=960 height=600></canvas><canvas id=fxPlus width=960 height=600></canvas><div id=hud><div><div id=health></div><div id=ffXpWrap><div id=ffXpBar></div></div><div id=stats></div></div><div id=status></div></div><button id=trade hidden>Trade</button><div id=goal hidden></div><div id=hint></div><div id=floaters></div><div id=screen></div></div>
 <div id=pad><div id=move class=stick><i></i><span>MOVE</span></div><button id=roll>Dash</button><div id=aim class=stick><i></i><span>AIM</span></div></div><div id="pocket"></div><footer><span>WASD Move　 Arrows or mouse Attack　 Space Dash　 Q Blast　 P / Esc Pause　 M Map</span><span>The Hollow King　/　09</span></footer></main><dialog id=mixer aria-label="Options and save"><div class=eyebrow>FORGEFALL · OPTIONS</div><h2 id=track>The Bells Below</h2><small>The score changes with the action.</small><label>Music <output id=musicVal></output><input id=music type=range min=0 max=100></label><label>Effects <output id=fxVal></output><input id=fx type=range min=0 max=100></label><label class="opt"><input type=checkbox id=reduce> Reduced screen shake and flash</label>
 <label class="opt"><input type=checkbox id=contrast> High-contrast enemy projectiles</label>
 <details id=portable><summary>Export / Import Save</summary>
@@ -517,7 +517,7 @@ function awaken(){
  const hp=94;
  enemies=[prime({king:true,boss:true,hp,maxHp:hp,x:480,y:249,fire:1.22,pattern:0,phase:0},[])];
  enemies[0].spawn=1.3;mapState='';tone(218,55,1,.11);
- say('The Hollow King • +2 HP • Dash through the double spiral.')
+ say('The Hollow King • +2 HP • Dash through the double spiral.');ffTriggerBossBanner('THE HOLLOW KING','CROWN HUNT FINALE','#b88cff');ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,14);ffFlash=.35;ffFlashColor='#b88cff'}
 }
 function kingAttack(e,a,dt,rage){
  e.flash=Math.max(0,e.flash-dt);e.fire=Math.max(0,e.fire-dt);
@@ -741,8 +741,8 @@ function collect(n){
 function settle(){collect(loot.length);loot=[]}
 function smash(a){
  if(a.open)return;
- if(a.keg){a.open=true;pulse(a,165,8,0,true);burst(a,23);ffNoise(.34,460,'lowpass',.18);ffRing(a.x,a.y,135,'#ff6e2a',.34);ffPop(a.x,a.y-18,'BOOM!','#ffab42',16,.7);tone(128,34,.32,.14);room.ffRubble??=[];for(let i=0;i<6;i++)room.ffRubble.push({x:a.x+(Math.random()-.5)*28,y:a.y+(Math.random()-.5)*18,w:4+Math.random()*5,h:3+Math.random()*4,c:'#2c2623'});return}
- a.open=true;burst(a,15);ffNoise(.12,860,'bandpass',.09);tone(180,56,.18);scatter(a,a.chest?14:3);ffPop(a.x,a.y-18,a.chest?'+14':'+3','#f5d05a',14,.65);room.ffRubble??=[];for(let i=0;i<5;i++)room.ffRubble.push({x:a.x+(Math.random()-.5)*24,y:a.y+(Math.random()-.5)*16,w:3+Math.random()*5,h:2+Math.random()*3,c:a.chest?'#8f6b32':'#6e4728'});
+ if(a.keg){a.open=true;pulse(a,165,8,0,true);burst(a,23);ffFoley('pot_keg');ffRing(a.x,a.y,135,'#ff6e2a',.34);ffPop(a.x,a.y-18,'BOOM!','#ffab42',16,.7);room.ffRubble??=[];for(let i=0;i<6;i++)room.ffRubble.push({x:a.x+(Math.random()-.5)*28,y:a.y+(Math.random()-.5)*18,w:4+Math.random()*5,h:3+Math.random()*4,c:'#2c2623'});if(room.ffRubble.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);return}
+ a.open=true;burst(a,15);ffFoley('pot_wood');scatter(a,a.chest?14:3);ffPop(a.x,a.y-18,a.chest?'+14':'+3','#f5d05a',14,.65);room.ffRubble??=[];for(let i=0;i<5;i++)room.ffRubble.push({x:a.x+(Math.random()-.5)*24,y:a.y+(Math.random()-.5)*16,w:3+Math.random()*5,h:2+Math.random()*3,c:a.chest?'#8f6b32':'#6e4728'});if(room.ffRubble.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);
 }
 function satellite(){return {x:p.x+58*Math.cos(clock*4.6),y:p.y+58*Math.sin(clock*4.6)}}
 function wing(){return {x:p.x+36*Math.cos(clock*3),y:p.y-33+12*Math.sin(clock*3)}}
@@ -956,7 +956,7 @@ const menuIcons=[
 
 // ===== Merged Combat Juice, Noise SFX, XP Leveling & 0852 Cheats =====
 const ffFx=$('fxPlus'),ffCtx=ffFx.getContext('2d');
-let ffNoiseBuf=null,ffFloaters=[],ffStars=[],ffSwings=[],ffRings=[],ffBombs=[],ffSpikes=[],ffDust=[],ffBossDying=null,ffSlot=0,ffXp=0,ffLvl=1,ffXpNext=8;
+let ffNoiseBuf=null,ffFloaters=[],ffStars=[],ffSwings=[],ffRings=[],ffBombs=[],ffSpikes=[],ffDust=[],ffBossDying=null,ffSlot=0,ffXp=0,ffLvl=1,ffXpNext=8,ffBossBanner=null,ffFlash=0,ffFlashColor='#ff9248';
 for(let i=0;i<26;i++)ffDust.push({x:70+Math.random()*820,y:70+Math.random()*460,vy:-8-Math.random()*14,s:1.2+Math.random()*2,ph:Math.random()*6.28});
 let ffCheats=false,ffCheatBuf='',ffGod=false,ffOneShot=false,ffUnlockAll=false;
 const ffOrigAvailable=available;
@@ -969,24 +969,56 @@ function ffEnsureNoise(){
  }catch{}
  return ffNoiseBuf;
 }
-function ffNoise(dur=.1,freq=1200,type='bandpass',vol=.08){
- if(!audio||!fxBus||!fxLevel||document.hidden||!ffEnsureNoise())return;
+let ffNoiseVoices=0;
+function ffNoise(dur=.1,freq=1200,type='bandpass',vol=.08,q=1.1){
+ if(!audio||!fxBus||!fxLevel||document.hidden||ffNoiseVoices>=6||!ffEnsureNoise())return;
  const t=audio.currentTime,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
- s.buffer=ffNoiseBuf;f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=1.1;
+ s.buffer=ffNoiseBuf;f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=q;
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ ffNoiseVoices++;
+ s.onended=()=>{ffNoiseVoices=Math.max(0,ffNoiseVoices-1)};
  s.connect(f).connect(g).connect(fxBus);s.start(t);s.stop(t+dur+.02);
+}
+function ffToneAt(freq,end,dur,vol=.05,offset=0,wave='triangle'){
+ if(!audio||!fxBus||!fxLevel||document.hidden)return;
+ const t=audio.currentTime+offset,o=audio.createOscillator(),g=audio.createGain();
+ o.type=wave;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g).connect(fxBus);o.start(t);o.stop(t+dur+.02);
+}
+function ffFoley(cue){
+ const j=1+(Math.random()-.5)*.16;
+ switch(cue){
+  case 'sword': ffNoise(.09,1150*j,'bandpass',.075,2.1); ffToneAt(360*j,140*j,.085,.045,0,'triangle'); break;
+  case 'hammer': ffNoise(.17,410*j,'lowpass',.12,.9); ffToneAt(150*j,42,.18,.11,0,'sawtooth'); break;
+  case 'parry': ffNoise(.06,2400*j,'highpass',.06,1.8); ffToneAt(880*j,1320*j,.14,.07,0,'sine'); ffToneAt(1318*j,1760*j,.16,.055,.03,'triangle'); break;
+  case 'pot_wood': ffNoise(.11,880*j,'bandpass',.085,1.4); ffToneAt(195*j,64,.14,.055,0,'square'); break;
+  case 'pot_keg': ffNoise(.32,420*j,'lowpass',.17,.8); ffToneAt(124*j,32,.3,.13,0,'sawtooth'); break;
+  case 'bomb_throw': ffNoise(.08,1600*j,'highpass',.04,1.2); ffToneAt(310*j,165*j,.11,.045,0,'triangle'); break;
+  case 'bomb_tick': ffToneAt(980*j,1220*j,.045,.035,0,'square'); break;
+  case 'bomb_boom': ffNoise(.28,390*j,'lowpass',.16,.75); ffToneAt(110*j,28,.26,.11,0,'sawtooth'); break;
+  case 'spike_warn': ffToneAt(720*j,940*j,.05,.03,0,'square'); break;
+  case 'enemy_hit': ffNoise(.05,1380*j,'bandpass',.055,1.4); ffToneAt(220*j,68,.085,.05,0,'triangle'); break;
+  case 'enemy_big': ffNoise(.085,720*j,'bandpass',.09,1.0); ffToneAt(165*j,54,.13,.085,0,'sawtooth'); break;
+  case 'enemy_kill': ffNoise(.11,960*j,'bandpass',.08,1.0); ffToneAt(280*j,92,.14,.065,0,'triangle'); break;
+  case 'interact': ffToneAt(440*j,620*j,.08,.045,0,'sine'); break;
+  case 'pillar_break': ffNoise(.34,310*j,'lowpass',.18,.7); ffToneAt(96,28,.32,.14,0,'sawtooth'); ffToneAt(260*j,72,.16,.07,.03,'square'); break;
+  case 'pillar_hit': ffNoise(.08,680*j,'bandpass',.085,1.2); ffToneAt(160*j,64,.09,.06,0,'triangle'); break;
+  case 'boss_roar': ffNoise(.46,280,'lowpass',.16,.9); ffToneAt(132,38,.48,.13,0,'sawtooth'); ffToneAt(198,52,.44,.08,.04,'triangle'); break;
+  case 'level_up': [440,554,659,880].forEach((f,i)=>ffToneAt(f,f*1.03,.17,.055,i*.06,'triangle')); break;
+ }
 }
 function ffPop(x,y,text,color='#fff',size=15,life=.62){
  ffFloaters.push({x:x+(Math.random()-.5)*14,y,vy:-58-Math.random()*20,text:String(text),color,size,life,max:life});
- if(ffFloaters.length>54)ffFloaters.shift();
+ if(ffFloaters.length>48)ffFloaters.shift();
 }
 function ffStar(x,y,color='#ffe49c',size=16){
  ffStars.push({x,y,color,size,rot:Math.random()*Math.PI,life:.11,max:.11});
- if(ffStars.length>28)ffStars.shift();
+ if(ffStars.length>24)ffStars.shift();
 }
 function ffRing(x,y,maxR,color='#ff7538',life=.28){
  ffRings.push({x,y,maxR,color,life,max:life});
- if(ffRings.length>20)ffRings.shift();
+ if(ffRings.length>18)ffRings.shift();
 }
 function ffLevelUp(n=1){
  if(!p)return;
@@ -997,7 +1029,7 @@ function ffLevelUp(n=1){
  }
  ffPop(p.x,p.y-34,n>1?'LEVEL '+ffLvl+'!':'LEVEL UP!','#86d0ff',17,1.0);
  ffRing(p.x,p.y,80,'#7cc4ff',.35);
- [440,554,659,880].forEach((f,i)=>setTimeout(()=>tone(f,f*1.04,.16,.055),i*60));
+ ffFoley('level_up');
  say('LEVEL '+ffLvl+(ffLvl%2===0?' · +1 MAX HP':' · +3% DMG'));
 }
 function ffGainXp(a){
@@ -1025,8 +1057,57 @@ function ffCheatHtml(){
 function ffRenderPause(){
  pause();if(paused)return;
 }
+function ffDamagePillar(pl,dmg=1){
+ if(!pl||pl.broken)return;
+ pl.hp-=dmg;pl.hitT=.14;
+ ffStar(pl.x,pl.y-10,'#d7dce2',11);
+ room.ffRubble??=[];
+ if(pl.hp<=0){
+  pl.broken=true;
+  ffFoley('pillar_break');
+  if(!lowMotion){shake=Math.max(shake,9);ffFlash=.22;ffFlashColor='#e8cfb0'}
+  ffRing(pl.x,pl.y,78,'#c8baa2',.3);
+  ffPop(pl.x,pl.y-30,'SHATTER!','#f0e2c6',14,.68);
+  for(let i=0;i<10;i++)room.ffRubble.push({x:pl.x+(Math.random()-.5)*46,y:pl.y+(Math.random()-.5)*30,w:5+Math.random()*7,h:4+Math.random()*5,c:i%2?'#6b665d':'#3f3c37'});
+  if(room.ffRubble.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);
+ }else{
+  ffFoley('pillar_hit');
+  if(!lowMotion)shake=Math.max(shake,2.5);
+  room.ffRubble.push({x:pl.x+(Math.random()-.5)*28,y:pl.y+10+(Math.random()-.5)*14,w:3+Math.random()*4,h:3+Math.random()*3,c:'#7e786c'});
+  if(room.ffRubble.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);
+ }
+}
+function ffIsBossRoom(){return room&&(room.kind==='boss'||room.kind==='relic')&&enemies.some(e=>e.boss&&e.hp>0)}
+function ffTriggerBossBanner(title,sub,color){ffBossBanner={title,sub,color,t:2.1,max:2.1}}
+function ffDeflectBomb(bm,ox,oy,reach){
+ if(bm.deflected||bm.boom||bm.t/bm.dur<.32)return false;
+ const k=Math.min(1,bm.t/bm.dur);
+ const bx=bm.sx+(bm.tx-bm.sx)*k,by=bm.sy+(bm.ty-bm.sy)*k;
+ if(Math.hypot(bx-ox,by-oy)>reach+20&&Math.hypot(bm.tx-ox,bm.ty-oy)>reach+12)return false;
+ const foe=enemies.filter(e=>e.hp>0&&!e.spawn).sort((a,c)=>dist(a,{x:bx,y:by})-dist(c,{x:bx,y:by}))[0];
+ bm.deflected=true;bm.sx=bx;bm.sy=by;
+ if(foe){bm.tx=clamp(foe.x,86,874);bm.ty=clamp(foe.y,86,514)}
+ else{const ang=Math.atan2(by-p.y,bx-p.x);bm.tx=clamp(bx+Math.cos(ang)*170,86,874);bm.ty=clamp(by+Math.sin(ang)*170,86,514)}
+ bm.t=0;bm.dur=.52;tally.returns++;chargeHeat(14);
+ ffStar(bx,by,'#8ff7e0',20);ffRing(bx,by,42,'#8ff7e0',.22);
+ ffPop(bx,by-20,'DEFLECT!','#8ff7e0',15,.64);ffFoley('parry');hitstop=Math.max(hitstop,.025);
+ return true;
+}
 function ffTickFx(dt){
- for(const d of ffDust){d.y+=d.vy*dt;d.x+=Math.sin(clock*.9+d.ph)*8*dt;if(d.y<64){d.y=528;d.x=76+Math.random()*808}}
+ if(ffBossBanner){ffBossBanner.t-=dt;if(ffBossBanner.t<=0)ffBossBanner=null}
+ if(ffFlash>0)ffFlash=Math.max(0,ffFlash-dt);
+ if(room&&room.ffPillars){
+  for(const pl of room.ffPillars){
+   if(pl.hitT>0)pl.hitT=Math.max(0,pl.hitT-dt);
+   if(!pl.broken&&p){
+    const dx=p.x-pl.x,dy=p.y-pl.y,d=Math.hypot(dx,dy)||1,min=34;
+    if(d<min){p.x=pl.x+dx/d*min;p.y=pl.y+dy/d*min}
+   }
+  }
+ }
+ if(!lowMotion){
+  for(const d of ffDust){d.y+=d.vy*dt;d.x+=Math.sin(clock*.9+d.ph)*8*dt;if(d.y<64){d.y=528;d.x=76+Math.random()*808}}
+ }
  for(const f of ffFloaters){f.y+=f.vy*dt;f.vy*=Math.exp(-3.4*dt);f.life-=dt}
  ffFloaters=ffFloaters.filter(f=>f.life>0);
  for(const s of ffStars)s.life-=dt;ffStars=ffStars.filter(s=>s.life>0);
@@ -1037,41 +1118,57 @@ function ffTickFx(dt){
   ffBossDying.t-=dt;ffBossDying.step+=dt;
   if(ffBossDying.step>=.19){
    ffBossDying.step=0;
-   const ox=ffBossDying.bx+(Math.random()-.5)*60,oy=ffBossDying.by+(Math.random()-.5)*46;
-   ffRing(ox,oy,110+Math.random()*55,'#ff7a38',.34);
-   ffStar(ox,oy,'#fff0a8',26);
-   ffNoise(.18,520,'lowpass',.12);shake=Math.max(shake,9);
+   const j=lowMotion?18:56;
+   const ox=ffBossDying.bx+(Math.random()-.5)*j,oy=ffBossDying.by+(Math.random()-.5)*(j*.8);
+   ffRing(ox,oy,110+Math.random()*45,'#ff7a38',.34);
+   ffStar(ox,oy,'#fff0a8',lowMotion?18:26);
+   ffFoley('bomb_boom');if(!lowMotion){shake=Math.max(shake,12);ffFlash=.16;ffFlashColor='#ffd07a'}
   }
   if(ffBossDying.t<=0){ffBossDying=null;return endGame(true)}
  }
- // Skeleton lobbed bombs!
+ // Skeleton lobbed bombs with visible windup telegraph & max 2 active cap!
  if(mode==='play'&&!paused&&!room.clear){
   for(const e of enemies){
    if(!e.bomber||e.hp<=0||e.spawn>0||e.stun>0)continue;
-   e.bombCD=(e.bombCD??2.0)-dt;
-   if(e.bombCD<=0){
-    e.bombCD=2.8+Math.random()*.8;
-    ffBombs.push({sx:e.x,sy:e.y,tx:clamp(p.x+(Math.random()-.5)*30,86,874),ty:clamp(p.y+(Math.random()-.5)*30,86,514),t:0,dur:1.25});
-    tone(320,170,.12,.05);
+   if(e.bombWind>0){
+    e.bombWind=Math.max(0,e.bombWind-dt);
+    if(e.bombWind===0){
+     if(ffBombs.length<2){
+      ffBombs.push({sx:e.x,sy:e.y,tx:clamp(p.x+(Math.random()-.5)*34,86,874),ty:clamp(p.y+(Math.random()-.5)*34,86,514),t:0,dur:1.3,ticked:false,deflected:false});
+      ffFoley('bomb_throw');
+     }
+     e.bombCD=2.9+Math.random()*.7;
+    }
+    continue;
+   }
+   e.bombCD=(e.bombCD??1.8)-dt;
+   if(e.bombCD<=0&&ffBombs.length<2){
+    e.bombWind=.42;
    }
   }
  }
  for(const bm of ffBombs){
   bm.t+=dt;
+  const k=bm.t/bm.dur;
+  if(!bm.ticked&&!bm.deflected&&k>=.74){bm.ticked=true;ffFoley('bomb_tick')}
   if(bm.t>=bm.dur&&!bm.boom){
    bm.boom=true;
-   ffRing(bm.tx,bm.ty,68,'#ff6e2a',.32);ffStar(bm.tx,bm.ty,'#ffd966',28);
-   ffPop(bm.tx,bm.ty-16,'BOOM!','#ffab42',15,.62);ffNoise(.26,440,'lowpass',.15);shake=Math.max(shake,7);
-   if(dist({x:bm.tx,y:bm.ty},p)<66)hurt();
-   for(const e of enemies)if(e.hp>0&&dist({x:bm.tx,y:bm.ty},e)<68)hit(e,3.5);
-   for(const a of pots)if(!a.open&&dist({x:bm.tx,y:bm.ty},a)<68)smash(a);
+   const r=bm.deflected?78:66;
+   ffRing(bm.tx,bm.ty,r+4,bm.deflected?'#62e8d4':'#ff6e2a',.32);ffStar(bm.tx,bm.ty,bm.deflected?'#b8fff4':'#ffd966',28);
+   ffPop(bm.tx,bm.ty-16,bm.deflected?'RETURN!':'BOOM!',bm.deflected?'#8ff7e0':'#ffab42',15,.62);
+   ffFoley('bomb_boom');if(!lowMotion)shake=Math.max(shake,7);
+   if(!bm.deflected&&dist({x:bm.tx,y:bm.ty},p)<r)hurt();
+   for(const e of enemies)if(e.hp>0&&dist({x:bm.tx,y:bm.ty},e)<r+8)hit(e,bm.deflected?7.5:3.5);
+   for(const a of pots)if(!a.open&&dist({x:bm.tx,y:bm.ty},a)<r+4)smash(a);
+   if(room.ffPillars)for(const pl of room.ffPillars)if(!pl.broken&&dist({x:bm.tx,y:bm.ty},pl)<r+22)ffDamagePillar(pl,2);
   }
  }
  ffBombs=ffBombs.filter(bm=>!bm.boom);
- // Timed spike floor grates
+ // Timed spike floor grates with clear telegraph sound
  if(mode==='play'&&!paused&&!room.clear){
   for(const sp of ffSpikes){
-   sp.t=(sp.t+dt)%3.4;
+   const prev=sp.t;sp.t=(sp.t+dt)%3.4;
+   if(prev<=1.65&&sp.t>1.65)ffFoley('spike_warn');
    const active=sp.t>2.2&&sp.t<2.95;
    if(active){
     if(dist(sp,p)<24)hurt();
@@ -1085,28 +1182,43 @@ function ffDrawFx(){
  if(home||mode==='menu')return;
  // Deeper atmospheric dust motes
  const duskAlpha=room&&room.kind==='boss'?.34:.2;
- ctx.fillStyle='rgba(235,215,175,'+duskAlpha+')';
- for(const d of ffDust){ctx.fillRect(d.x,d.y,d.s,d.s)}
- // Timed spike floor grates
+ if(!lowMotion){ctx.fillStyle='rgba(235,215,175,'+duskAlpha+')';for(const d of ffDust){ctx.fillRect(d.x,d.y,d.s,d.s)}}
+ // Timed spike floor grates with clear fill progress telegraph
  for(const sp of ffSpikes){
   const active=sp.t>2.2&&sp.t<2.95,warn=sp.t>1.65&&sp.t<=2.2;
   ctx.fillStyle='#1b2026';ctx.fillRect(sp.x-20,sp.y-20,40,40);
+  if(warn){
+   const wp=clamp((sp.t-1.65)/.55,0,1);
+   ctx.fillStyle='rgba(230,184,76,.22)';ctx.fillRect(sp.x-18,sp.y+18-36*wp,36,36*wp);
+  }
   ctx.strokeStyle=active?'#e0584b':warn?'#e6b84c':'#48525e';ctx.lineWidth=2;ctx.strokeRect(sp.x-20,sp.y-20,40,40);
   for(const ox of [-10,0,10])for(const oy of [-10,0,10]){
-   if(active){ctx.fillStyle='#dce4ed';ctx.beginPath();ctx.moveTo(sp.x+ox-4,sp.y+oy+4);ctx.lineTo(sp.x+ox,sp.y+oy-7);ctx.lineTo(sp.x+ox+4,sp.y+oy+4);ctx.closePath();ctx.fill()}
+   if(active){ctx.fillStyle='#dce4ed';ctx.beginPath();ctx.moveTo(sp.x+ox-4,sp.y+oy+4);ctx.lineTo(sp.x+ox,sp.y+oy-7);ctx.lineTo(sp.x+ox+4,sp.y+oy+4);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(sp.x+ox-1,sp.y+oy-7,2,3)}
    else{ctx.fillStyle=warn?'#e6b84c':'#313842';ctx.beginPath();ctx.arc(sp.x+ox,sp.y+oy,2.4,0,6.28);ctx.fill()}
   }
  }
- // Bomb skeleton fuse bombs & telegraph rings!
+ // Bomb skeleton fuse bombs with shadow, dashed critical ring & cyan deflect halo!
  for(const bm of ffBombs){
-  const k=Math.min(1,bm.t/bm.dur);
-  const bx=bm.sx+(bm.tx-bm.sx)*k,by=bm.sy+(bm.ty-bm.sy)*k-Math.sin(k*Math.PI)*56;
-  ctx.save();ctx.strokeStyle=k>.7?'rgba(255,80,50,.85)':'rgba(240,190,85,.6)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(bm.tx,bm.ty,64,0,6.28);ctx.stroke();
-  ctx.fillStyle='rgba(235,70,45,'+(k*.24)+')';ctx.beginPath();ctx.arc(bm.tx,bm.ty,64*k,0,6.28);ctx.fill();
-  ctx.fillStyle='#242830';ctx.beginPath();ctx.arc(bx,by,8,0,6.28);ctx.fill();
-  ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle=Math.floor(clock*20)%2?'#ffdf66':'#ff5a26';ctx.beginPath();ctx.arc(bx+5,by-8,3.5,0,6.28);ctx.fill();ctx.restore();
+  const k=Math.min(1,bm.t/bm.dur),gx=bm.sx+(bm.tx-bm.sx)*k,gy=bm.sy+(bm.ty-bm.sy)*k;
+  const arc=Math.sin(k*Math.PI)*(bm.deflected?32:58),by=gy-arc;
+  const r=bm.deflected?76:64,crit=!bm.deflected&&k>.72;
+  ctx.save();
+  if(crit)ctx.setLineDash([7,5]);
+  ctx.strokeStyle=bm.deflected?'rgba(98,232,212,.85)':crit?'rgba(255,78,56,.95)':'rgba(240,190,85,.62)';
+  ctx.lineWidth=crit?2.5:2;ctx.beginPath();ctx.arc(bm.tx,bm.ty,r,0,6.28);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=bm.deflected?'rgba(98,232,212,'+(k*.2)+')':'rgba(235,70,45,'+(k*.26)+')';
+  ctx.beginPath();ctx.arc(bm.tx,bm.ty,r*k,0,6.28);ctx.fill();
+  // Ground shadow directly beneath bomb
+  ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(gx,gy+4,Math.max(4,9-arc*.06),4,0,0,6.28);ctx.fill();
+  // Deflect-ready halo when player is melee-close
+  if(!bm.deflected&&k>=.32&&p&&(p.name==='knight'||p.name==='smith')&&Math.hypot(gx-p.x,gy-p.y)<106){
+   ctx.strokeStyle='rgba(143,247,224,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(gx,by,13,0,6.28);ctx.stroke();
+  }
+  ctx.fillStyle=bm.deflected?'#1c4f4a':'#242830';ctx.beginPath();ctx.arc(gx,by,8,0,6.28);ctx.fill();
+  ctx.strokeStyle=bm.deflected?'#8ff7e0':'#111';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=bm.deflected?'#b8fff4':((lowMotion||Math.floor(clock*20)%2)?'#ffdf66':'#ff5a26');
+  ctx.beginPath();ctx.arc(gx+5,by-8,3.5,0,6.28);ctx.fill();ctx.restore();
  }
  // Crisp 8-bit floating [E] prompt whenever player can interact!
  if(mode==='play'&&p&&!paused){
@@ -1122,9 +1234,49 @@ function ffDrawFx(){
    ctx.fillText('E',eSpot[0],by);
   }
  }
- // Bomb-thrower skeleton crown marker so you recognize them immediately
+ // Bomb-thrower skeleton marker + windup bomb telegraph
  for(const e of enemies)if(e.bomber&&e.hp>0&&!e.spawn){
   ctx.fillStyle='#f0b94a';ctx.fillRect(e.x-4,e.y-29,8,3);ctx.fillStyle='#ff5e2b';ctx.fillRect(e.x+3,e.y-33,3,4);
+  if(e.bombWind>0){
+   ctx.fillStyle='#242830';ctx.beginPath();ctx.arc(e.x,e.y-38,7,0,6.28);ctx.fill();
+   ctx.strokeStyle='#ff6a3d';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#ffe066';ctx.beginPath();ctx.arc(e.x+4,e.y-44,2.8,0,6.28);ctx.fill();
+  }
+ }
+ // Destructible stone sanctuary pillars in boss & guardian rooms
+ if(room&&room.ffPillars){
+  for(const pl of room.ffPillars){
+   if(pl.broken){
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(pl.x,pl.y+8,22,10,0,0,6.28);ctx.fill();
+    ctx.fillStyle='#413e38';ctx.fillRect(pl.x-16,pl.y-2,32,12);
+    ctx.fillStyle='#5c574e';ctx.fillRect(pl.x-13,pl.y-6,12,8);ctx.fillRect(pl.x+2,pl.y-4,11,7);
+    ctx.fillStyle='#2a2824';ctx.fillRect(pl.x-16,pl.y+8,32,3);
+    continue;
+   }
+   const flash=pl.hitT>0,cracked=pl.hp<=4,critical=pl.hp<=2;
+   ctx.save();
+   // Grounded cast shadow
+   ctx.fillStyle='rgba(0,0,0,.44)';ctx.beginPath();ctx.ellipse(pl.x+4,pl.y+15,24,10,0,0,6.28);ctx.fill();
+   // Base plinth
+   ctx.fillStyle='#2b2a26';ctx.fillRect(pl.x-22,pl.y+4,44,13);
+   ctx.fillStyle='#524e46';ctx.fillRect(pl.x-20,pl.y+4,40,9);
+   // Column shaft
+   const h=critical?26:40;
+   ctx.fillStyle=flash?'#ece6da':(critical?'#574e46':'#625d54');ctx.fillRect(pl.x-16,pl.y+6-h,32,h);
+   // Lit side highlight & deep shadow edge
+   ctx.fillStyle=flash?'#fff':'#878073';ctx.fillRect(pl.x-14,pl.y+6-h,8,h);
+   ctx.fillStyle='#34312c';ctx.fillRect(pl.x+8,pl.y+6-h,8,h);
+   // Top cap
+   ctx.fillStyle=flash?'#fff':'#9e9584';ctx.fillRect(pl.x-19,pl.y+2-h,38,7);
+   ctx.strokeStyle='#181613';ctx.lineWidth=2;ctx.strokeRect(pl.x-19,pl.y+2-h,38,7);
+   // Progressive crack lines
+   if(cracked){
+    ctx.strokeStyle=critical?'#ff8248':'#1d1b18';ctx.lineWidth=critical?2.5:2;
+    ctx.beginPath();ctx.moveTo(pl.x-6,pl.y+6-h);ctx.lineTo(pl.x+2,pl.y-12);ctx.lineTo(pl.x-4,pl.y+2);ctx.stroke();
+    if(critical){ctx.beginPath();ctx.moveTo(pl.x+7,pl.y+6-h);ctx.lineTo(pl.x-2,pl.y-10);ctx.lineTo(pl.x+9,pl.y+2);ctx.stroke()}
+   }
+   ctx.restore();
+  }
  }
  // Persistent smashed rubble shards in current room
  if(room&&room.ffRubble){
@@ -1180,10 +1332,63 @@ function ffDrawFx(){
   ctx.strokeStyle='#fff';ctx.lineWidth=2*a;ctx.beginPath();ctx.moveTo(-r*.7,0);ctx.lineTo(r*.7,0);ctx.moveTo(0,-r*.7);ctx.lineTo(0,r*.7);ctx.stroke();
   ctx.restore();
  }
+ // Dynamic cinematic lighting in Boss & Guardian rooms!
+ if(ffIsBossRoom()){
+  const boss=enemies.find(e=>e.boss&&e.hp>0);
+  const rage=boss&&boss.hp<=boss.maxHp*.5;
+  const col=boss?.king?'184,140,255':boss?.guardian===1?'245,164,66':boss?.guardian===2?'79,195,247':'255,107,64';
+  const flick=lowMotion?1:(.92+Math.sin(clock*7.5)*.08);
+  ctx.save();
+  // Atmospheric perimeter darkening so glows & telegraphs pop
+  const vig=ctx.createRadialGradient(480,295,180,480,295,560);
+  vig.addColorStop(0,'rgba(6,8,12,0)');
+  vig.addColorStop(1,'rgba(6,8,12,'+(rage?.48:.38)+')');
+  ctx.fillStyle=vig;ctx.fillRect(0,0,960,600);
+  // Warm flickering torch pools in the 4 corners
+  const tr=115*flick;
+  for(const [tx,ty] of [[92,90],[868,90],[92,510],[868,510]]){
+   const tg=ctx.createRadialGradient(tx,ty,4,tx,ty,tr);
+   tg.addColorStop(0,'rgba(255,166,72,.26)');tg.addColorStop(1,'rgba(255,120,40,0)');
+   ctx.fillStyle=tg;ctx.fillRect(tx-tr,ty-tr,tr*2,tr*2);
+  }
+  // Live player lantern halo
+  if(p){
+   const pg=ctx.createRadialGradient(p.x,p.y,6,p.x,p.y,118);
+   pg.addColorStop(0,'rgba(210,232,255,.18)');pg.addColorStop(1,'rgba(210,232,255,0)');
+   ctx.fillStyle=pg;ctx.fillRect(p.x-120,p.y-120,240,240);
+  }
+  // Dynamic boss threat aura (intensifies & widens when Enraged!)
+  if(boss){
+   const br=(rage?205:155)*flick;
+   const bg=ctx.createRadialGradient(boss.x,boss.y,12,boss.x,boss.y,br);
+   bg.addColorStop(0,'rgba('+col+','+(rage?.36:.24)+')');
+   bg.addColorStop(1,'rgba('+col+',0)');
+   ctx.fillStyle=bg;ctx.fillRect(boss.x-br,boss.y-br,br*2,br*2);
+  }
+  ctx.restore();
+ }
+ // Subtle dramatic flash on Boss spawn / Enrage / Pillar shatter / Death beats
+ if(ffFlash>0&&!lowMotion){
+  ctx.save();ctx.globalAlpha=Math.min(.28,ffFlash);ctx.fillStyle=ffFlashColor;ctx.fillRect(0,0,960,600);ctx.restore();
+ }
+ // Cinematic Boss entrance title banner
+ if(ffBossBanner){
+  const k=ffBossBanner.t/ffBossBanner.max;
+  const alpha=k>.82?(1-k)/.18:k<.22?k/.22:1;
+  ctx.save();ctx.globalAlpha=clamp(alpha,0,1);
+  ctx.fillStyle='rgba(10,13,18,.82)';ctx.fillRect(260,68,440,56);
+  ctx.strokeStyle=ffBossBanner.color;ctx.lineWidth=2;ctx.strokeRect(260,68,440,56);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=ffBossBanner.color;ctx.font='700 10px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText(ffBossBanner.sub,480,84);
+  ctx.fillStyle='#f7f5f0';ctx.font='900 22px Georgia,serif';
+  ctx.fillText(ffBossBanner.title,480,106);
+  ctx.restore();
+ }
  // Low-HP breathing crimson tension edge
  if(mode==='play'&&p&&p.hp===1){
   const g=ctx.createRadialGradient(480,300,210,480,300,560);
-  g.addColorStop(0,'rgba(210,36,28,0)');g.addColorStop(1,'rgba(210,36,28,'+(.14+Math.sin(clock*6)*.08)+')');
+  g.addColorStop(0,'rgba(210,36,28,0)');g.addColorStop(1,'rgba(210,36,28,'+(lowMotion?.16:(.14+Math.sin(clock*6)*.08))+')');
   ctx.fillStyle=g;ctx.fillRect(0,0,960,600);
  }
  // Floating crisp damage numbers
@@ -1198,6 +1403,7 @@ function ffDrawFx(){
 }
 
 function menu(){
+ ffBossBanner=null;ffFlash=0;
  resetMenu();
  screen.innerHTML='<section class="landing"><div class="edition">THE HOLLOW KING</div><h2>FORGEFALL</h2><div class="actions"><button data-roster class="go">New expedition</button><button data-board>Run board</button><button data-workshop class="smithy">Workshop · '+profile.coins+'</button><button data-talents>Skills · '+points()+'</button><button data-cabinet>Keepsakes · '+countMarks()+'/6</button><button data-guide>How to play</button></div><div class="record">'+Object.keys(classes).filter(available).length+' / 6 heroes　 ·　 '+profile.wins+' victories'+(!memoryOK?'　 ·　 Session only':'')+'</div></section>';
  screen.querySelectorAll('.actions button').forEach((el,i)=>el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+menuIcons[i]+'" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'))
@@ -1336,11 +1542,11 @@ function hit(e,d){
  shake=Math.max(shake,e.hp<=0?(e.boss?12:5):(big?3.5:1.6));
  ffStar(e.x,e.y,big?'#ffd659':'#fff5d6',big?22:14);
  ffPop(e.x,e.y-(e.boss?38:22),real>=99?'CRIT!':(Number.isInteger(real)?real:real.toFixed(1)),big?'#ffd659':'#ffffff',big?16:13,.56);
- ffNoise(big?.08:.05,big?760:1400,'bandpass',big?.09:.055);
- tone(big?165:220,62,big?.13:.09,big?.09:.055);
+ ffFoley(e.hp<=0?'enemy_kill':(big?'enemy_big':'enemy_hit'));
  if(e.boss&&prev>e.maxHp*.5&&e.hp<=e.maxHp*.5&&e.hp>0){
-  ffRing(e.x,e.y,150,'#ff5924',.42);ffPop(e.x,e.y-52,'ENRAGED!','#ff6a38',20,.95);
-  ffNoise(.28,580,'lowpass',.12);shake=Math.max(shake,10);
+  ffRing(e.x,e.y,180,'#ff5924',.46);ffPop(e.x,e.y-52,'ENRAGED!','#ff6a38',22,1.05);
+  ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,14);ffFlash=.3;ffFlashColor='#ff4a28'}
+  if(room.ffPillars)for(const pl of room.ffPillars)if(!pl.broken&&dist(pl,e)<210)ffDamagePillar(pl,1);
  }
  if(e.hp<=0){
   hitstop=Math.max(hitstop,e.boss?.075:.022);
@@ -1366,7 +1572,7 @@ function hazards(dt){
  waves=waves.filter(w=>w.age<.39);
  for(let m of marks){
  m.total??=m.t;m.t-=dt;
- if(m.t<=0&&!m.fired){m.fired=true;shake=6;tone(104,35,.25,.09);burst(m,25);
+ if(m.t<=0&&!m.fired){m.fired=true;if(!lowMotion)shake=Math.max(shake,9);ffRing(m.x,m.y,m.r+12,'#ff8a42',.28);ffFoley('bomb_boom');burst(m,25);if(room.ffPillars)for(const pl of room.ffPillars)if(!pl.broken&&dist(pl,m)<m.r+28)ffDamagePillar(pl,2);
  if(m.vent)for(const e of enemies)if(dist(e,m)<m.r+12)hit(e,6);
  if(dist(p,m)<m.r+7)hurt()}
  }
@@ -1377,7 +1583,7 @@ function parry(b){
  if(!e)return;
  const a=Math.atan2(e.y-b.y,e.x-b.x);
  b.bad=false;b.reflected=true;b.curve=0;b.tidal=false;b.damage=p.keepsake==='storm'?8:5;b.life=1.6;b.vx=620*Math.cos(a);b.vy=620*Math.sin(a);
- if(!p.parried){p.parried=true;ffPop(p.x,p.y-26,'PARRY!','#8ff7e0',15,.62);ffStar(b.x,b.y,'#8ff7e0',18);ffRing(b.x,b.y,38,'#8ff7e0',.2);charmAttack();tone(760,1520,.18,.08);p.dashcd*=.48}
+ if(!p.parried){p.parried=true;ffPop(p.x,p.y-26,'PARRY!','#8ff7e0',15,.62);ffStar(b.x,b.y,'#8ff7e0',18);ffRing(b.x,b.y,38,'#8ff7e0',.2);charmAttack();ffFoley('parry');p.dashcd*=.48}
  chargeHeat(p.keepsake==='storm'?23:13);tally.returns++
 }
 function charge(e,a,dt){
@@ -1417,7 +1623,11 @@ function enterRoom(x,y,px,py){
  embers=[];p.x=px;p.y=py;p.inv=.64;spawns=[];
  reserves=room.clear||room.kind==='boss'?0:((night||room.kind==='pit')?1:0);arrival=0;
  bells=room.chimes.map(([x,y])=>({x,y,cool:0,period:3.6}));
- waves=[];labels=[];sparks=[];marks=[];clearedAt=-1;ffFloaters=[];ffStars=[];ffSwings=[];ffRings=[];ffBombs=[];ffBossDying=null;room.ffRubble??=[];ffSpikes=[];
+ waves=[];labels=[];sparks=[];marks=[];clearedAt=-1;ffFloaters=[];ffStars=[];ffSwings=[];ffRings=[];ffBombs=[];ffBossDying=null;ffBossBanner=null;ffFlash=0;
+ if((room.kind==='boss'||room.kind==='relic')&&!room.ffPillars){
+  room.ffPillars=[[168,232],[792,232],[168,372],[792,372]].map(([x,y])=>({x,y,hp:6,max:6,broken:false,hitT:0}));
+ }
+ if(room&&room.ffRubble&&room.ffRubble.length>48)room.ffRubble.splice(0,room.ffRubble.length-48);room.ffRubble??=[];ffSpikes=[];
  p.dash=0;bullets=[];particles=[];enemies=[];
  if(!room.clear&&room.kind==='relic'){
  let hp=night?48:34;
@@ -1439,7 +1649,8 @@ function enterRoom(x,y,px,py){
  specialEntry();
  if(houses[room.kind]&&!room.claimed)say(houses[room.kind][4]);
  else if(room.kind==='vault')say('Hidden vault • Open the chest for a legendary weapon.');
- else if(room.kind==='relic'&&!room.clear)say(room.sigil===1?'The Sun Regent • Dodge the molten line.':'The Tidecaller • Watch the spiraling shots.');
+ else if(room.kind==='relic'&&!room.clear){say(room.sigil===1?'The Sun Regent • Dodge the molten line.':'The Tidecaller • Watch the tide lines.');ffTriggerBossBanner(room.sigil===1?'THE SUN REGENT':'THE TIDECALLER','RELIC GUARDIAN',room.sigil===1?'#f5a442':'#4fc3f7');ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,8);ffFlash=.24;ffFlashColor=room.sigil===1?'#ffaa44':'#4fc3f7'}}
+ else if(room.kind==='boss'&&!room.clear){ffTriggerBossBanner('THE WARDEN','MASTER OF THE FOUNDRY','#ff6b4a');ffFoley('boss_roar');if(!lowMotion){shake=Math.max(shake,10);ffFlash=.28;ffFlashColor='#ff6b4a'}}
  else if(folk[room.kind])say(folk[room.kind][0]+' • Visit the stall at the center. Press E or tap Trade.');
  else if(trialReady())say('Free chest • Tap Trial or press E to challenge '+trialBook[room.trial].name+'.');
  else say(({entry:'Shoot the barrels for coins. Follow the arrow to the first relic.',boss:'The Warden • Step outside the burning circles.',forge:'Clear the forge to recover 2 HP',crypt:'Sidestep the red charge line.',relic:'Ring a bell to stop a charging guard.'})[room.kind]||'Hit a bell to clear shots and stun nearby guards.');tone(145,300,.35)
@@ -1565,7 +1776,7 @@ window.onkeydown=e=>{
  if(mode==='pick'&&!e.repeat&&draft[+k-1])return equip(draft[+k-1]);
  if(mode!=='play')return;
  if(k==='q'&&!e.repeat)return unleash();
- if(k==='e'&&!paused&&!e.repeat){if(wishReady())wish();else if(trialReady())trialPrompt();else if(folk[room.kind])trade();return}
+ if(k==='e'&&!paused&&!e.repeat){if(wishReady()){ffFoley('interact');wish()}else if(trialReady()){ffFoley('interact');trialPrompt()}else if(folk[room.kind]){ffFoley('interact');trade()}return}
  if(k==='tab'&&!e.repeat&&p&&p.weapon){e.preventDefault();ffSlot=ffSlot?0:1;ffPop(p.x,p.y-24,ffSlot?weaponText(p.weapon).toUpperCase():p.label.toUpperCase(),'#8ec4f0',13,.6);tone(480,720,.08,.05);return}
  if(k==='m'&&!e.repeat)return atlas();
  if(k==='p'&&!e.repeat)return pause();
@@ -1631,7 +1842,7 @@ function sword(e,a,L,dt){
   }
   return true
  }
- if(L<74){e.swing=.39;e.tx=e.x+Math.cos(a)*38;e.ty=e.y+Math.sin(a)*38;return true}
+ if(L<74&&enemies.filter(o=>o.swing>0).length<2){e.swing=.42;e.tx=e.x+Math.cos(a)*38;e.ty=e.y+Math.sin(a)*38;return true}
  return false
 }
 function tickEffects(dt){
@@ -1706,20 +1917,28 @@ function step(dt){
    let da=Math.atan2(e.y-p.y,e.x-p.x)-a;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
    if(Math.abs(da)<=span*.56)hit(e,d*1.35);
   }
+  for(const e of enemies)if(e.hp>0&&!e.spawn&&dist(p,e)<=reach+(e.boss?28:15)){
+   let da=Math.atan2(e.y-p.y,e.x-p.x)-a;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
+   if(Math.abs(da)<=span*.56){e.kx=(e.kx||0)+Math.cos(a)*140;e.ky=(e.ky||0)+Math.sin(a)*140}
+  }
   for(const b of bullets)if(b.bad&&dist(p,b)<=reach+10){
    let da=Math.atan2(b.y-p.y,b.x-p.x)-a;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
    if(Math.abs(da)<=span*.58)parry(b);
   }
+  for(const bm of ffBombs)ffDeflectBomb(bm,p.x+Math.cos(a)*28,p.y+Math.sin(a)*28,reach-8);
   for(const pot of pots)if(!pot.open&&dist(p,pot)<=reach+18)smash(pot);
-  ffSwings.push({x:p.x,y:p.y,angle:a,kind:'knight',life:.18,max:.18});ffNoise(.1,1050,'bandpass',.075);tone(360,150,.09,.05);
+  if(room.ffPillars)for(const pl of room.ffPillars)if(!pl.broken&&dist(p,pl)<=reach+20){let da=Math.atan2(pl.y-p.y,pl.x-p.x)-a;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;if(Math.abs(da)<=span*.58)ffDamagePillar(pl,1)}
+  ffSwings.push({x:p.x,y:p.y,angle:a,kind:'knight',life:.18,max:.18});ffFoley('sword');
  }else if(smith){
-  // TRUE MELEE HAMMER SLAM + shockwave ring (no triple-bolt!)
+  // TRUE MELEE HAMMER SLAM + shockwave ring (no triple-bolt!) + bomb deflect!
   const ix=clamp(p.x+Math.cos(a)*46,72,888),iy=clamp(p.y+Math.sin(a)*46,72,528);
-  ffRing(ix,iy,82,'#f2964a',.26);ffNoise(.16,460,'lowpass',.12);shake=Math.max(shake,5);
+  ffRing(ix,iy,82,'#f2964a',.26);ffFoley('hammer');if(!lowMotion)shake=Math.max(shake,5);
   for(const e of enemies)if(e.hp>0&&!e.spawn&&dist({x:ix,y:iy},e)<=82+(e.boss?26:14)){hit(e,d*1.25);e.kx=(e.kx||0)+(e.x-ix)*2.6;e.ky=(e.ky||0)+(e.y-iy)*2.6}
   for(const b of bullets)if(b.bad&&dist({x:ix,y:iy},b)<=66){b.life=0;ffStar(b.x,b.y,'#ffb866',12)}
+  for(const bm of ffBombs)ffDeflectBomb(bm,ix,iy,82);
   for(const pot of pots)if(!pot.open&&dist({x:ix,y:iy},pot)<=82)smash(pot);
-  ffSwings.push({x:p.x,y:p.y,angle:a,kind:'smith',life:.2,max:.2});tone(155,42,.18,.12);
+  if(room.ffPillars)for(const pl of room.ffPillars)if(!pl.broken&&dist({x:ix,y:iy},pl)<=86)ffDamagePillar(pl,2);
+  ffSwings.push({x:p.x,y:p.y,angle:a,kind:'smith',life:.2,max:.2});
  }else{
   fire(p,a,mage?540:510,false,d,mage?1.55:1.1,mage?6:5.5);
   bullets[bullets.length-1].primary=true;if(mage)bullets[bullets.length-1].bank++;
@@ -1744,14 +1963,14 @@ function step(dt){
  if(e.king){kingAttack(e,a,dt,rage);if(mode!=='play')return;continue}
  if(e.trial){trialStep(e,dt,rage,a);if(mode!=='play')return;continue}
  if(e.boss&&!e.guardian&&!e.enraged&&rage){e.enraged=true;sigils(e,true);label(e,'OVERHEAT','rust');e.fire=1.32}
- const melee=!e.boss&&!e.ram&&!e.caster;
+ const melee=!e.boss&&!e.ram&&!e.caster&&!e.bomber;
  const charging=e.ram?charge(e,a,dt):melee?sword(e,a,L,dt):false;
  if(mode!=='play')return;
  if(e.caster&&e.fire<=.52&&!e.aimed){e.aimed=true;e.angle=a}
- 
- let v=e.boss?(L<105?0:rage?110:72):e.caster?(L<155?-82:L>235?82:0):115;
- if(e.frost>clock)v*=.5;let side=e.caster&&!v?52*Math.sin(clock*2+e.phase):0;
- if(!charging&&!e.aimed){e.x+=(v*Math.cos(a)-side*Math.sin(a))*dt;e.y+=(v*Math.sin(a)+side*Math.cos(a))*dt;}
+ let v=e.boss?(L<105?0:rage?110:72):e.bomber?(e.bombWind>0?0:L<165?-92:L>275?78:0):e.caster?(L<155?-82:L>235?82:0):115;
+ if(e.frost>clock)v*=.5;
+ let side=(e.caster||e.bomber)&&!v&&!(e.bombWind>0)?56*Math.sin(clock*2+e.phase):0;
+ if(!charging&&!e.aimed&&!(e.bombWind>0)){e.x+=(v*Math.cos(a)-side*Math.sin(a))*dt;e.y+=(v*Math.sin(a)+side*Math.cos(a))*dt;}
  for(let o of enemies)if(o!==e){let h=dist(e,o)||1,f=Math.max(0,33-h)*dt*6/h;e.x+=(e.x-o.x)*f;e.y+=(e.y-o.y)*f}
  bound(e,r);e.flash=Math.max(0,e.flash-dt);if(e.boss||e.caster)e.fire=Math.max(0,e.fire-dt);
  if((e.boss||e.rush>0)&&dist(e,p)<r+12)hurt();if(mode!=='play')return;
@@ -1772,6 +1991,12 @@ function step(dt){
  if(!b.bank){b.life=0;continue}
  b.bank--;if(b.x<64||b.x>896)b.vx*=-1;if(b.y<64||b.y>536)b.vy*=-1;
  bound(b,1);burst(b,4,p.color)
+ }
+ if(room.ffPillars){
+  for(const pl of room.ffPillars)if(!pl.broken&&dist(pl,b)<24){
+   ffDamagePillar(pl,b.bad?1:.75);b.life=0;break;
+  }
+  if(b.life<=0)continue;
  }
  if(!b.bad){
  for(const a of pots)if(!a.open&&!a.chest&&dist(a,b)<21)smash(a);
@@ -1878,7 +2103,7 @@ function hud(){
   if(n.prev!==pos){const [x,y,a]=pos.split(' ');n.style.left=x/9.6+'%';n.style.top=y/6+'%';n.style.opacity=a;n.prev=pos}
  })
  const values={health:'♥'.repeat(p.hp)+'♡'.repeat(p.max-p.hp),stats:'Lv '+ffLvl+'  ·  ● '+runCoins+' run  ·  '+p.relics+'/2 relics'+(p.weapon?'  ·  ['+(ffSlot?tiers[p.weapon.rank]+' '+weapons[p.weapon.id][0]:'Primary')+']':'')+(p.shield?'  ·  '+p.shield+' shield':''),status:(dailyKey?clockText(Math.floor(clock)*1000).slice(0,-3)+' · ':'')+(room.kind==='relic'&&!room.clear?(room.sigil===1?'SUN REGENT':'TIDECALLER'):roomTitle(room).toUpperCase())+' · '+(room.clear?(houses[room.kind]&&!room.claimed?'Open':'Clear'):arrival?'Incoming':enemies.length+' left'),hint:ttl>0?notice:houses[room.kind]&&!room.claimed?houses[room.kind][4]:room.active?trialBook[room.trial].hint:trialReady()?'Optional trial • '+trialBook[room.trial].gift:room.crack&&room.clear&&!next(room.crack)?'Shoot the glowing crack in the wall.':folk[room.kind]?folk[room.kind][0]+' • Trade here':room.kind==='relic'&&!room.taken?'Clear the room and walk to the glowing altar.':!room.clear?(combo>1&&comboTime>0?combo+'× chain • Bonus coins':room.zone===0?'Lure guards into the vent circles.':'Dash through shots to send them back.'):'Follow the arrow. Open Map to track a trader.'};
- for(let k in values)if($(k).textContent!==values[k])$(k).textContent=values[k]
+ for(let k in values)if($(k).textContent!==values[k])$(k).textContent=values[k];const xb=$('ffXpBar');if(xb)xb.style.width=Math.min(100,Math.round((ffXp/Math.max(1,ffXpNext))*100))+'%'
 }
 let portraits;
 ;(()=>{
@@ -2227,15 +2452,19 @@ mergedStyle.textContent=`
   #hud,#hint,#floaters{z-index:3}
   #screen{z-index:5}
   #hud>div:first-child,#status{
-    background:rgba(18,22,27,.92) !important;
-    border:1px solid #454e5a !important;
-    border-bottom:2px solid #0e1114 !important;
-    border-left:3px solid #598ab5 !important;
+    background:rgba(16,20,26,.82) !important;
+    backdrop-filter:blur(6px) !important;
+    -webkit-backdrop-filter:blur(6px) !important;
+    border:1px solid #4f5b6b !important;
+    border-bottom:2px solid #0c0f13 !important;
+    border-left:3px solid #5caeff !important;
     border-radius:3px !important;
     padding:6px 10px !important;
-    color:#f2f0ea !important;
-    box-shadow:0 4px 12px rgba(0,0,0,.45) !important;
+    color:#f4f2ec !important;
+    box-shadow:0 4px 14px rgba(0,0,0,.48) !important;
   }
+  #ffXpWrap{height:3px;width:100%;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin:3px 0 2px}
+  #ffXpBar{height:100%;width:0%;background:linear-gradient(90deg,#3d95e8,#7cc4ff);transition:width .18s ease-out}
   #status{border-left-color:#3bb391 !important}
   #health{color:#e04b3e !important;letter-spacing:.08em !important}
   @keyframes ffHurtShake{
@@ -2252,11 +2481,13 @@ mergedStyle.textContent=`
     background:rgba(48,18,18,.94) !important;
   }
   #hint{
-    background:rgba(16,20,25,.92) !important;
+    background:rgba(15,19,24,.82) !important;
+    backdrop-filter:blur(6px) !important;
+    -webkit-backdrop-filter:blur(6px) !important;
     border:1px solid #4d5663 !important;
     border-left:3px solid #54c4a2 !important;
     border-radius:3px !important;
-    color:#f2f0ea !important;
+    color:#f4f2ec !important;
     padding:5px 12px !important;
   }
   .panel{
@@ -2281,10 +2512,15 @@ mergedStyle.textContent=`
     box-shadow:none !important;
     transition:background .12s,border-color .12s,transform .1s !important;
   }
-  button:hover,button:focus-visible{
+  button:hover{
     background:#333c48 !important;
     border-color:#94a3b8 !important;
-    outline:none !important;
+  }
+  button:focus-visible{
+    background:#333c48 !important;
+    border-color:#7cc4ff !important;
+    outline:2px solid #7cc4ff !important;
+    outline-offset:2px !important;
   }
   button:disabled{
     background:#181c22 !important;
@@ -2308,8 +2544,10 @@ mergedStyle.textContent=`
   }
   .edition{color:#9ec5e6 !important}
   .landing h2{
-    color:#f5f3ee !important;
-    text-shadow:0 4px 0 #1f252e,0 8px 22px rgba(0,0,0,.78) !important;
+    color:#f7f5f0 !important;
+    font-size:min(6.4vw,10.2vh) !important;
+    letter-spacing:.09em !important;
+    text-shadow:0 4px 0 #141920,0 0 18px rgba(10,14,20,.9),0 8px 24px rgba(0,0,0,.85) !important;
   }
   .record{color:#d5dce5 !important}
   #screen .cards button{
@@ -2344,7 +2582,7 @@ mergedStyle.textContent=`
   .ff-pill.t0{border-color:#57cc78;color:#b8f5c7}.ff-pill.t1{border-color:#5caeff;color:#c2e0ff}.ff-pill.t2{border-color:#f5c842;color:#ffeca8}
   .ff-pill.relic{border-color:#e0b443;color:#ffe694}
   .ff-pill.charm{border-color:#54c4a2;color:#b8f5e4}
-  .ff-pill:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;white-space:normal;background:#101418;color:#f2f0ea;border:1px solid #6b7687;border-radius:3px;padding:6px 8px;font:600 11px/1.3 "Segoe UI",system-ui,sans-serif;z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.65);pointer-events:none}
+  .ff-pill:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(220px,62vw);white-space:normal;background:#101418;color:#f2f0ea;border:1px solid #6b7687;border-radius:3px;padding:6px 8px;font:600 11px/1.3 "Segoe UI",system-ui,sans-serif;z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.65);pointer-events:none}
   .ff-drop-banner{
     display:inline-block;
     padding:8px 22px;
@@ -2380,8 +2618,11 @@ mergedStyle.textContent=`
   .ff-end-badge.unlock{border-color:#54c4a2;background:#1b3b33;color:#c2fae8}
   #screen .choices.ff-even{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px}
   #screen .choices.ff-even button{flex:1 1 0;min-width:104px;white-space:nowrap;padding:10px 12px !important;font-size:13px !important}
-  .landing{top:14% !important}
+  .landing{top:13% !important}
   .actions{width:min(54%,420px) !important;gap:8px !important}
+  main{width:min(94vw,136vh,1020px) !important}
+  header{padding:4px 0 !important}
+  footer{padding:3px 0 !important;font-size:11px !important}
   .actions .go{letter-spacing:.08em !important}
   .ff-cheat-box{
     margin-top:10px;
