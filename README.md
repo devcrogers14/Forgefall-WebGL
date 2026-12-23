@@ -1,17 +1,31 @@
-# Forgefall — The Cinder Vault
+# Forgefall — The Hollow King (Merged Edition)
 
-A browser-based WebGL dungeon crawler built in a single HTML file. Fight through rooms, smash crates and urns for loot, grab weapons and relics, and take on The Warden.
+![Forgefall 8-bit cover](forgefall-cover-8bit.jpg)
+
+A browser-based WebGL dungeon crawler built in a single self-contained HTML file (with embedded 4-layer adaptive audio score, *The Bells Below*). Choose from 6 heroes, battle across 20 interconnected chambers, smash destructible props, collect Green/Blue/Gold gear and weapon drops, trade with dungeon folk, and take on The Warden.
 
 ## How to play
-Just open `Forgefall.html` in any modern browser (Chrome, Edge, Firefox) with WebGL enabled — no build step or server needed.
+Open `Forgefall.html` in any modern browser (Brave, Chrome, Edge, Firefox) with WebGL enabled — no build step or local server required.
 
 ### Controls
-- **Move:** `WASD` or Arrow keys
-- **Attack / Aim:** Mouse
-- **Dash:** `Space` / `Shift` (breaks fragile props)
-- **Toggle Sound:** `V`
-- **Toggle Minimap:** `M`
+- **Move:** `WASD`
+- **Attack / Aim:** Arrow keys or Mouse
+- **Dash / Parry:** `Space`
+- **Interact (Traders / Moon Well / Trial Chest):** `E`
+- **Swap Weapon (Primary / Equipped Drop):** `Tab`
+- **Blast:** `Q`
+- **Pause & Loadout:** `P` or `Esc`
+- **Minimap:** `M`
+- **Toggle Audio:** `V`
+
+## Highlights in this build
+- **Merged Checkpoint 09 + Local Upgrade Pass (Passes 1–3):** flat matte gunmetal-slate UI (real colors, no orange haze), 4-layer *The Bells Below* audio, XP leveling (`Lv X`), hitstop, hurt shake, floating damage numbers, impact stars, and `0852` pause cheat panel.
+- **True Melee vs. Ranged:** swinging broadsword/hammer arcs (Knight & Smith) vs. projectile heroes, plus `Tab` swapping with dropped weapons.
+- **Rarity System (`Green` / `Blue` / `Gold`):** gradient drop banners, color-coded anvil upgrade cards, and hover tooltips in the organized Pause menu (**Weapons & Gear** / **Personal Upgrades**, top-right `Lv X`, bottom map seed).
+- **Dungeon-to-Base Economy:** run coins start at `0` every expedition, power traders and rerolls during the run, and bank into your permanent Workshop wallet (upgrades starting at `75` coins) when the run ends.
+- **Dungeon Additions:** Bomb-throwing Skeletons, non-overlapping timed spike grates, bobbing 8-bit `[E]` prompts, enlarged live minimap, distinct trader stall art (Nell / Ivo / Bran), dramatic boss death sequence, and redesigned 3×2 Victory/Defeat summary card.
 
 ## Files
-- `Forgefall.html` — The full WebGL game
+- `Forgefall.html` — The full merged WebGL game (single-file build with embedded audio)
+- `forgefall-cover-8bit.jpg` — 8-bit cover artwork
 - `Smokey.blend` — Blender model file
